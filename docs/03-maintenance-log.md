@@ -187,3 +187,17 @@
 - 终态：loongarch64-releases 组织 = docker + ci-test + 11 个载体仓库 +
   旧舰队未迁移仓库；automation CI 发布目标为 11 个载体仓库（config 默认
   release.repo）。
+
+## 2026-12-15 载体仓库初始化：14 个空白仓库补初始 README
+
+- 现象：向无任何提交的空仓库发 release 会报错（release/tag 需要仓库已有
+  commit）。batch-1 11 个载体 + B 组 swc/ollama/pyroscope 共 14 个载体
+  仓库创建后一直未提交（docker / ci-test 已有「初始 README」提交）。
+- 处理：与 docker 载体 README 同款补「初始 README」单提交（znley，
+  `gh api PUT contents` 创建初始提交，branch=main）：`# {p}
+  (LoongArch64 Releases)` 标题 + 产物一句话 + release-ci-automation
+  流水线链接。14 个仓库 HEAD 与 README 均已验证就位。
+- 与 docker README 的一处有意差异：省略「历史构建见 xxx-archive」引用行
+  ——16 个 -archive 远端已全部删除，链接必然 404（历史仅存
+  ~/work/release-ci 本地备份）。docker README 中该行链接现已失效，
+  是否修订留待用户决定。
