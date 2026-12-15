@@ -1,0 +1,17 @@
+# projects/ci-test/config.yml — 测试项目（验证全链路，无真实上游）
+project:
+  name: ci-test
+
+# 自定义版本检测覆盖内置检测（type=script）
+# get_versions.sh 的 stdout 即版本号，每行一个，只输出纯数据
+version_source:
+  type: script
+  script: get_versions.sh
+
+# release 与构建配置全省略（体现默认值约定）：
+#   release.repo  = loongarch64-releases/ci-test
+#   release.tag   = {version}（即 0.0.1）
+#   release.title = {version}
+#   release.assets = dists/{version}/*
+#   构建 = docker build -t ci-test-builder -f Dockerfile.build . 
+#          + docker run … ci-test-builder /bin/bash /workspace/process_version.sh {version}

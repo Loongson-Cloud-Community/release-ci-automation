@@ -1,0 +1,6 @@
+# 全局配置 — 所有项目共享
+# release 目标 org：项目 config.yml 的 release.repo 未显式指定时，默认发布到 {release_org}/{project.name}
+release_org: "loongarch64-releases"
+# 跨仓库发布 token 的 secret 名（fine-grained PAT，详见 docs/01「跨仓库认证」）
+# .github/workflows/build-release.yml 中的 secrets.<名字> 必须与此一致
+token_secret: "RELEASE_TOKEN"
