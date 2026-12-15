@@ -33,10 +33,17 @@ buildx、compose）的 Anolis 23 RPM 包并签名发布。基于上游
 - `scripts/build-release.sh` / `scripts/verify-release.sh`：`docker buildx bake
   --var K=V` 全部改为环境变量传递（`--var` 不是 buildx 参数；实测 bake HCL
   变量可被同名环境变量覆盖）
-- `process_version.sh`：自动准备 docker-container 驱动的 buildx builder
-  （bake 的 provenance attestation 需要 container 驱动；官方 moby/buildkit 无
-  loong64 manifest，用 `lcr.loongnix.cn/library/buildkit:latest`）；入口内
-  `PLATFORM` 变量改小写 `platform` 避免与锁文件 source 冲突
+- `process_version.sh`：`PLATFORM` 变量改小写 `platform` 避免与锁文件
+  source 冲突
+
+## 机器环境要求（不在脚本中配置，由机器统一提供）
+
+- bake 的 provenance attestation 需要 docker-container 驱动的 buildx 引擎；
+  官方 moby/buildkit 镜像无 loong64 manifest，须用
+  `lcr.loongnix.cn/library/buildkit:latest`（buildkitd）
+- cloud-builder-02 与开发机均已把 `loongson` builder（docker-container +
+  上述镜像 + buildkitd.toml entitlements）设为默认引擎，所有构建自动使用；
+  脚本不做任何机器环境配置
 
 ## 重测发布
 

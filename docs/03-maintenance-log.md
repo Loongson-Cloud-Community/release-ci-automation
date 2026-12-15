@@ -84,3 +84,18 @@
 - 验证通过产物：dists/29.10.2/ 平铺 7 个 RPM（containerd.io、docker-ce、
   docker-ce-cli、docker-ce-rootless-extras、buildx/compose 插件、docker 元包），
   与「仅上传 RPM」策略一致。bake 的 provenance attestation 正常生成。
+
+## 2026-12-15 机器环境配置出脚本，统一引擎设为机器默认
+
+- 设计原则（用户指令）：脚本不做机器环境配置（如切换执行引擎）；执行引擎
+  由机器统一提供，后续所有构建跑在同一引擎上。
+- cloud-builder-02 与开发机统一配置：`loongson` builder = docker-container
+  驱动 + `lcr.loongnix.cn/library/buildkit:latest` + buildkitd.toml
+  （insecure-entitlements: network.host / security.insecure，沿用原配置），
+  `docker buildx use loongson` 设为机器默认。旧 loongson 引用的
+  buildkit:0.23.0 镜像本机不存在（早已无法启动），重建解决。
+- 入口脚本移除自动建 builder 的代码。已验证：统一引擎下 `docker build`
+  正常出镜像且 `docker run` 可用（舰队 build_in_docker 模式不受影响），
+  bake 的 attestation 正常。
+- cloud-builder-02 上过渡期产物 `docker-packaging-builder` 待在途 CI 结束后
+  `docker buildx rm` 清理。

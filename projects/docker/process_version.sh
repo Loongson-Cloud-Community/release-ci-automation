@@ -20,19 +20,6 @@ echo "   🏢 Org:   docker"
 echo "   📦 Proj:  docker"
 echo "   🏷️  Ver:   ${version}"
 
-# ── buildx 驱动准备：bake 的 provenance attestation 需要 docker-container 驱动
-# （默认 docker 驱动报 "Attestation is not supported for the docker driver"，
-#   项目 README 的环境要求即 docker-container builder，这里自动准备。
-#   官方 moby/buildkit 镜像无 loong64 manifest，须用 LCR 的 buildkitd 镜像） ──
-readonly builder_name="docker-packaging-builder"
-readonly buildkit_image="lcr.loongnix.cn/library/buildkit:latest"
-if ! docker buildx inspect "${builder_name}" >/dev/null 2>&1; then
-    echo "🔧 [Builder] 创建 docker-container buildx builder: ${builder_name}"
-    docker buildx create --name "${builder_name}" --driver docker-container \
-        --driver-opt "image=${buildkit_image}" >/dev/null
-fi
-export BUILDX_BUILDER="${builder_name}"
-
 # ── 版本锁文件：已锁定则复用（可复现），否则解析生成 ──────────────
 readonly release_file="${workspace}/releases/${platform}/docker-${version}.env"
 if [[ -f "${release_file}" ]]; then
