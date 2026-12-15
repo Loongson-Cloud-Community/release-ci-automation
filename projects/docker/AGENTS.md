@@ -18,13 +18,15 @@ buildx、compose）的 Anolis 23 RPM 包并签名发布。基于上游
 
 - `build.entry: process_version.sh`：本项目自身通过 `docker buildx bake`
   在容器内构建，入口在宿主机直接执行，不套默认 `{name}-builder` 容器
-- 流程：resolve（锁文件优先）→ build-release → verify → sign → 收集到
-  `dists/{version}/`（平铺：7 个 RPM + SHA256SUMS/签名/公钥/release.env）
+- 流程：resolve（锁文件优先）→ build-release → verify → 收集到
+  `dists/{version}/`（平铺，仅构建成功的 RPM 包：containerd.io、docker-ce、
+  docker-ce-cli、docker-ce-rootless-extras、buildx/compose 插件与元包）
+- 构建策略（用户指令）：**不做包签名、不生成 repo 元数据**（SHA256SUMS、
+  签名、GPG 公钥等一律不产出不上传），仅上传构建成功的 RPM 包。
+  `scripts/sign-release.sh` 保留作为手动工具，CI 流程不再调用；签名密钥
+  不再是流水线前置条件
 - 版本锁文件 `releases/anolis-23/docker-<version>.env`：已存在则复用
   （可复现构建），不存在则 `resolve-release.sh` 自动生成（可事后审阅提交）
-- 签名密钥（GPG）**禁止提交**，由 runner 管理：`SIGNING_KEY_DIR` 环境变量，
-  或默认查找 `/ci/secrets/docker-gpg`、`secrets/gpg`；缺失时入口
-  fail-fast。发布策略为仅发布签名 RPM
 
 ## 重测发布
 

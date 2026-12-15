@@ -57,3 +57,13 @@
   docker-archive 归档；本项目命名为 docker（projects/docker → 发布目标
   loongarch64-releases/docker），GPG 密钥默认路径相应定为
   /ci/secrets/docker-gpg。此前记录中的 docker-rpm 为迁移过程中的暂定名。
+
+## 2026-12-15 构建策略调整：去签名、去 repo 元数据，仅上传 RPM
+
+- 用户指令：构建流程去掉包签名与 repo 元数据生成（SHA256SUMS/.asc/GPG-KEY），
+  仅上传构建成功的 RPM 包。入口流程简化为 resolve → build → verify → 收集
+  `*.rpm`；GPG 密钥不再是流水线前置（fail-fast 检查移除，签名密钥的
+  runner 管理不再需要）。scripts/sign-release.sh 保留为手动工具。
+- 动因：首个真实触发（run 49463127725）按设计 fail-fast 在签名密钥检查；
+  签名与元数据不属于「构建 RPM」核心诉求，简化后流水线可无人工密钥操作
+  端到端跑通。
