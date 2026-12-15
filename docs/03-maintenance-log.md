@@ -143,3 +143,47 @@
   复制残留）——属从零开发而非迁移；B 组 swc/ollama/pyroscope 与 C 组
   复杂项目（elasticsearch/kibana/logstash/flink/neo4j/milvus/ml-cpp/
   next.js/grpc-java/kong/percona-xtrabackup）留待后续批次。
+
+## 2026-12-15 旧舰队仓库归档改名 + 发布载体重建（docker-archive 模式铺开）
+
+- 用户指令：buildx / compose / containerd / containerd-rpm 与首批迁移的
+  11 个项目的旧仓库全部停 CI 改名 `xxx-archive`（新 docker 构建已覆盖
+  buildx/compose/containerd 组件；迁移完成项目旧 CI 已被集中流水线取代）。
+  与 docker-archive 同规格：停用全部 workflow + 改名，不打 GitHub archive
+  标记。本地克隆 remote 已同步。
+- 发布载体重建（docker 先例：旧仓库归档、新仓库承接发布）：新建 11 个
+  空仓库 `loongarch64-releases/<p>`（public）作为集中流水线的发布目标，
+  config.yml 默认 release.repo 不变。注意重定向与新仓库二选一：一旦同名
+  新仓库建立，旧名重定向即消失，不能混用。
+- znley draft 发现：旧仓库里有 2026-11-07 批量创建的 draft 占位 release
+  （对应各项目最新版本）。skip 检查 `gh release view` 看不到 draft → 真实
+  构建，`gh release create` 会发布该 draft（created_at 保持 11-07、
+  published_at 为当天）——首次触发时 minijinja 3.1.0 / cadvisor v0.61.1 /
+  flannel v0.28.11 / trivy v0.77.0 / thanos v0.42.5 / influx-cli v2.9.1
+  共 6 个因此落进了旧仓库（现随改名留在 xxx-archive，未删除；重建后新仓库
+  会有完整同版本 release）。rabbitmqadmin-ng / tailwindcss 的最新版本旧舰队
+  已发布过，skip 生效正确跳过；kubelet / csi-driver-nfs / lpp 的排队 run
+  在发布前取消。
+- 取消 + 重建触发：排队 run 取消避免继续发进 archive，随后 11 个 workflow
+  重新触发向新载体仓库补全（重建后 manifest.json 全量覆盖）。
+
+## 2026-12-15 归档仓库本地备份后远端删除（16 个 -archive 全清）
+
+- 用户指令：全部 -archive 旧仓库克隆到 ~/work/release-ci 后删除远端；发布
+  载体 = 每个迁移流水线对应一个仓库（11 个 `loongarch64-releases/<p>`
+  已就位，batch-1 死项目无需载体）。
+- 本地备份：9 个已有克隆 `git fetch --all --tags` 同步；新建克隆
+  minijinja / cadvisor / flannel / trivy / thanos / containerd-rpm；
+  docker-archive 由 ~/work/release-ci/docker 承接（remote 改指
+  docker-archive 后 fetch，23 refs）。
+- **旧名重定向陷阱**：~/work/release-ci/docker 的 remote 原指向
+  `loongarch64-releases/docker.git`——该名字已被新载体仓库占用，改名重定向
+  已消失，直接 fetch 会拉到空的新仓库。凡改名后同名新仓库建立过的项目，
+  本地克隆 remote 必须显式改指 `xxx-archive.git`。
+- 删除：16 个 -archive 全部删除（docker-archive + batch-1 4 个 + batch-2
+  11 个），需 gh 凭据 `delete_repo` scope（`gh auth refresh -h github.com
+  -s delete_repo`，用户执行授权）。删除后 ~/work/release-ci 各克隆即历史
+  唯一存档（remote 指向已不存在的仓库，属预期）。
+- 终态：loongarch64-releases 组织 = docker + ci-test + 11 个载体仓库 +
+  旧舰队未迁移仓库；automation CI 发布目标为 11 个载体仓库（config 默认
+  release.repo）。
