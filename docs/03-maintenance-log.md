@@ -37,3 +37,23 @@
   build.py 与 workflow 无需改动。
 - ci-test 端到端验证通过：`build.py --release projects/ci-test` →
   release 0.0.1（2 个资产）落在 loongarch64-releases/ci-test；重跑正确 skip。
+
+## 2026-12-15 首个真实项目迁移：docker-rpm（entry 覆盖机制）
+
+- 迁入 `projects/docker-rpm/`（源自 loongarch-docker-releases 仓库快照，
+  仅 git 跟踪文件；`secrets/` GPG 密钥材料按原仓库规范排除，禁止提交）。
+- spec 扩展：新增可选 `build.entry` 覆盖构建调用方式——默认仍是
+  `{name}-builder` 容器内跑 process_version.sh；声明后宿主机直接执行
+  `bash <entry> {version}`。动因：docker-rpm 自身以 `docker buildx bake`
+  在容器内构建 RPM，再套 builder 容器会嵌套 docker。入口契约不变
+  （$1=版本号、自包含、产物 dists/{version}/ 平铺）。
+- docker-rpm 特有约定：版本锁文件 releases/<platform>/docker-<version>.env
+  已存在则复用（可复现），否则 resolve-release.sh 自动生成；GPG 签名密钥由
+  runner 管理（SIGNING_KEY_DIR 或 /ci/secrets/docker-rpm-gpg），入口 fail-fast
+  检查，发布策略仅签名包。
+- 版本源：github_releases docker/docker，tag_regex 提取 `docker-v*` 中版本号
+  （上游最新 tag 格式 docker-v29.10.2 实测确认）。
+- 命名定案（用户指令）：原 loongarch64-releases/docker（moby 构建）改名
+  docker-archive 归档；本项目命名为 docker（projects/docker → 发布目标
+  loongarch64-releases/docker），GPG 密钥默认路径相应定为
+  /ci/secrets/docker-gpg。此前记录中的 docker-rpm 为迁移过程中的暂定名。

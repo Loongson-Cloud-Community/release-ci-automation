@@ -1,0 +1,840 @@
+diff --git a/Dockerfile b/Dockerfile
+index 1616856..8a8173a 100644
+--- a/Dockerfile
++++ b/Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2022 Docker Packaging authors
+ #
+diff --git a/docker-bake.hcl b/docker-bake.hcl
+index c147ad7..4c1a318 100644
+--- a/docker-bake.hcl
++++ b/docker-bake.hcl
+@@ -217,6 +217,10 @@ variable "GO_IMAGE" {
+   description = "Go image to use for building packages."
+   default = "golang"
+ }
++variable "GO_IMAGE_FULL" {
++  description = "Complete Go image reference. Overrides GO_IMAGE:GO_VERSION-GO_IMAGE_VARIANT when set."
++  default = null
++}
+ variable "GO_VERSION" {
+   description = "Go version to use for building packages."
+   default = null
+@@ -225,6 +229,10 @@ variable "GO_IMAGE_VARIANT" {
+   description = "Go image variant to use for building packages."
+   default = "trixie"
+ }
++variable "ALPINE_IMAGE" {
++  description = "Alpine image used by source preparation stages."
++  default = "alpine"
++}
+ 
+ variable "LOCAL_PLATFORM" {
+   description = "Set to the current platform's default platform specification to build only for the local platform. If null, all platforms for the distro and package will be built."
+@@ -726,8 +734,10 @@ target "_common" {
+     BUILDKIT_MULTI_PLATFORM = 1
+     NIGHTLY_BUILD = NIGHTLY_BUILD
+     GO_IMAGE = GO_IMAGE
++    GO_IMAGE_FULL = GO_IMAGE_FULL
+     GO_VERSION = GO_VERSION != null && GO_VERSION != "" ? GO_VERSION : null
+     GO_IMAGE_VARIANT = GO_IMAGE_VARIANT
++    ALPINE_IMAGE = ALPINE_IMAGE
+     PKG_NAME = PKG_NAME
+     PKG_REPO = PKG_REPO
+     PKG_REF = PKG_REF
+@@ -775,7 +785,6 @@ target "pkg" {
+   platforms = LOCAL_PLATFORM != null ? [BAKE_LOCAL_PLATFORM] : distroPlatforms(item.distro, item.pkg)
+   secret = distroSecrets(item.distro)
+   attest = [
+-    "type=sbom",
+     "type=provenance,mode=max"
+   ]
+ }
+diff --git a/hack/release.Dockerfile b/hack/release.Dockerfile
+index b4578a5..743c77c 100644
+--- a/hack/release.Dockerfile
++++ b/hack/release.Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2022 Docker Packaging authors
+ #
+diff --git a/pkg/agent/Dockerfile b/pkg/agent/Dockerfile
+index ab14ef8..796bbb2 100644
+--- a/pkg/agent/Dockerfile
++++ b/pkg/agent/Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2025 Docker Packaging authors
+ #
+@@ -15,6 +15,7 @@
+ # limitations under the License.
+ 
+ ARG XX_VERSION="1.10.0"
++ARG ALPINE_IMAGE="alpine"
+ 
+ ARG DISTRO_NAME="debian13"
+ ARG DISTRO_TYPE="deb"
+@@ -28,6 +29,7 @@ ARG PKG_REPO="https://github.com/docker/docker-agent.git"
+ ARG PKG_REF="main"
+ 
+ ARG GO_IMAGE="golang"
++ARG GO_IMAGE_FULL=""
+ # https://github.com/docker/docker-agent/blob/main/Dockerfile
+ ARG GO_VERSION="1.27"
+ ARG GO_IMAGE_VARIANT="trixie"
+@@ -45,11 +47,11 @@ FROM --platform=$BUILDPLATFORM tonistiigi/xx:${XX_VERSION} AS xx
+ FROM crazymax/osxcross:15.5-debian AS osxcross
+ 
+ # go base image to retrieve /usr/local/go
+-FROM ${GO_IMAGE}:${GO_VERSION}-${GO_IMAGE_VARIANT} AS go
+-FROM --platform=$BUILDPLATFORM ${GO_IMAGE}:${GO_VERSION}-${GO_IMAGE_VARIANT} AS gocross
++FROM ${GO_IMAGE_FULL} AS go
++FROM --platform=$BUILDPLATFORM ${GO_IMAGE_FULL} AS gocross
+ 
+ # src
+-FROM --platform=$BUILDPLATFORM alpine AS src-base
++FROM --platform=$BUILDPLATFORM ${ALPINE_IMAGE} AS src-base
+ RUN apk add --no-cache bash curl file git zip tar
+ 
+ FROM src-base AS src
+@@ -105,6 +107,7 @@ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="on"
+ ENV CGO_ENABLED="1"
+ ARG DISTRO_NAME
+@@ -140,6 +143,7 @@ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="on"
+ ENV CGO_ENABLED="1"
+ ARG DISTRO_NAME
+@@ -190,6 +194,7 @@ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="on"
+ ENV CGO_ENABLED="1"
+ ARG NIGHTLY_BUILD
+diff --git a/pkg/agent/verify.Dockerfile b/pkg/agent/verify.Dockerfile
+index 9c121ff..4dda7f6 100644
+--- a/pkg/agent/verify.Dockerfile
++++ b/pkg/agent/verify.Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2025 Docker Packaging authors
+ #
+diff --git a/pkg/buildx/Dockerfile b/pkg/buildx/Dockerfile
+index f369f8b..7fd6f3d 100644
+--- a/pkg/buildx/Dockerfile
++++ b/pkg/buildx/Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2022 Docker Packaging authors
+ #
+@@ -15,6 +15,7 @@
+ # limitations under the License.
+ 
+ ARG XX_VERSION="1.10.0"
++ARG ALPINE_IMAGE="alpine"
+ 
+ ARG DISTRO_NAME="debian13"
+ ARG DISTRO_TYPE="deb"
+@@ -28,6 +29,7 @@ ARG PKG_REPO="https://github.com/docker/buildx.git"
+ ARG PKG_REF="master"
+ 
+ ARG GO_IMAGE="golang"
++ARG GO_IMAGE_FULL=""
+ # https://github.com/docker/buildx/blob/master/Dockerfile
+ ARG GO_VERSION="1.27"
+ ARG GO_IMAGE_VARIANT="trixie"
+@@ -40,11 +42,11 @@ FROM scratch AS scripts
+ FROM --platform=$BUILDPLATFORM tonistiigi/xx:${XX_VERSION} AS xx
+ 
+ # go base image to retrieve /usr/local/go
+-FROM ${GO_IMAGE}:${GO_VERSION}-${GO_IMAGE_VARIANT} AS go
+-FROM --platform=$BUILDPLATFORM ${GO_IMAGE}:${GO_VERSION}-${GO_IMAGE_VARIANT} AS gocross
++FROM ${GO_IMAGE_FULL} AS go
++FROM --platform=$BUILDPLATFORM ${GO_IMAGE_FULL} AS gocross
+ 
+ # src
+-FROM --platform=$BUILDPLATFORM alpine AS src-base
++FROM --platform=$BUILDPLATFORM ${ALPINE_IMAGE} AS src-base
+ RUN apk add --no-cache bash curl file git zip tar
+ 
+ FROM src-base AS src
+@@ -100,6 +102,7 @@ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="on"
+ ENV CGO_ENABLED="0"
+ ARG DISTRO_NAME
+@@ -135,6 +138,7 @@ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="on"
+ ENV CGO_ENABLED="0"
+ ARG DISTRO_NAME
+@@ -173,6 +177,7 @@ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="on"
+ ENV CGO_ENABLED="0"
+ ARG NIGHTLY_BUILD
+diff --git a/pkg/buildx/verify.Dockerfile b/pkg/buildx/verify.Dockerfile
+index 62b1757..0007ddf 100644
+--- a/pkg/buildx/verify.Dockerfile
++++ b/pkg/buildx/verify.Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2022 Docker Packaging authors
+ #
+diff --git a/pkg/compose/Dockerfile b/pkg/compose/Dockerfile
+index 3874010..57b2910 100644
+--- a/pkg/compose/Dockerfile
++++ b/pkg/compose/Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2022 Docker Packaging authors
+ #
+@@ -15,6 +15,7 @@
+ # limitations under the License.
+ 
+ ARG XX_VERSION="1.10.0"
++ARG ALPINE_IMAGE="alpine"
+ 
+ ARG DISTRO_NAME="debian13"
+ ARG DISTRO_TYPE="deb"
+@@ -28,6 +29,7 @@ ARG PKG_REPO="https://github.com/docker/compose.git"
+ ARG PKG_REF="main"
+ 
+ ARG GO_IMAGE="golang"
++ARG GO_IMAGE_FULL=""
+ # https://github.com/docker/compose/blob/main/Dockerfile
+ ARG GO_VERSION="1.27"
+ ARG GO_IMAGE_VARIANT="trixie"
+@@ -43,11 +45,11 @@ FROM --platform=$BUILDPLATFORM tonistiigi/xx:${XX_VERSION} AS xx
+ FROM crazymax/osxcross:15.5-alpine AS osxcross
+ 
+ # go base image to retrieve /usr/local/go
+-FROM ${GO_IMAGE}:${GO_VERSION}-${GO_IMAGE_VARIANT} AS go
+-FROM --platform=$BUILDPLATFORM ${GO_IMAGE}:${GO_VERSION}-${GO_IMAGE_VARIANT} AS gocross
++FROM ${GO_IMAGE_FULL} AS go
++FROM --platform=$BUILDPLATFORM ${GO_IMAGE_FULL} AS gocross
+ 
+ # src
+-FROM --platform=$BUILDPLATFORM alpine AS src-base
++FROM --platform=$BUILDPLATFORM ${ALPINE_IMAGE} AS src-base
+ RUN apk add --no-cache bash curl file git zip tar
+ 
+ FROM src-base AS src
+@@ -103,6 +105,7 @@ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="on"
+ ENV CGO_ENABLED="0"
+ ARG DISTRO_NAME
+@@ -138,6 +141,7 @@ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="on"
+ ENV CGO_ENABLED="0"
+ ARG DISTRO_NAME
+@@ -177,6 +181,7 @@ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="on"
+ ENV CGO_ENABLED="0"
+ ARG PKG_NAME
+@@ -209,6 +214,7 @@ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="on"
+ ENV CGO_ENABLED="0"
+ ARG PKG_NAME
+diff --git a/pkg/compose/verify.Dockerfile b/pkg/compose/verify.Dockerfile
+index ac890e9..c51258e 100644
+--- a/pkg/compose/verify.Dockerfile
++++ b/pkg/compose/verify.Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2022 Docker Packaging authors
+ #
+diff --git a/pkg/containerd/Dockerfile b/pkg/containerd/Dockerfile
+index 9a4f621..4e7ebe2 100644
+--- a/pkg/containerd/Dockerfile
++++ b/pkg/containerd/Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2022 Docker Packaging authors
+ #
+@@ -15,6 +15,7 @@
+ # limitations under the License.
+ 
+ ARG XX_VERSION="1.10.0"
++ARG ALPINE_IMAGE="alpine"
+ 
+ # https://github.com/containerd/containerd/blob/main/.github/workflows/ci.yml#L111
+ ARG MD2MAN_VERSION="v2.0.2"
+@@ -34,6 +35,7 @@ ARG PKG_REPO="https://github.com/containerd/containerd.git"
+ ARG PKG_REF="main"
+ 
+ ARG GO_IMAGE="golang"
++ARG GO_IMAGE_FULL=""
+ # https://github.com/containerd/containerd/blob/release/2.4/.github/workflows/release/Dockerfile
+ ARG GO_VERSION="1.27"
+ ARG GO_IMAGE_VARIANT="trixie"
+@@ -46,19 +48,20 @@ FROM scratch AS scripts
+ FROM --platform=$BUILDPLATFORM tonistiigi/xx:${XX_VERSION} AS xx
+ 
+ # go base image to retrieve /usr/local/go
+-FROM ${GO_IMAGE}:${GO_VERSION}-${GO_IMAGE_VARIANT} AS go
+-FROM --platform=$BUILDPLATFORM ${GO_IMAGE}:${GO_VERSION}-${GO_IMAGE_VARIANT} AS gocross
++FROM ${GO_IMAGE_FULL} AS go
++FROM --platform=$BUILDPLATFORM ${GO_IMAGE_FULL} AS gocross
+ 
+ # md2man
+ FROM go AS go-md2man
+ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="on"
+ ARG MD2MAN_VERSION
+ RUN go install github.com/cpuguy83/go-md2man/v2@${MD2MAN_VERSION}
+ 
+ # src
+-FROM --platform=$BUILDPLATFORM alpine AS src-base
++FROM --platform=$BUILDPLATFORM ${ALPINE_IMAGE} AS src-base
+ RUN apk add --no-cache bash curl file git zip tar
+ 
+ FROM src-base AS src
+@@ -180,6 +183,7 @@ COPY --from=xx / /
+ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="on"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ COPY --from=go-md2man /go/bin/go-md2man $GOPATH/bin/go-md2man
+@@ -217,13 +221,12 @@ COPY --from=xx / /
+ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="on"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ COPY --from=go-md2man /go/bin/go-md2man $GOPATH/bin/go-md2man
+ ARG DISTRO_NAME
+ RUN --mount=type=bind,from=scripts,source=rpm-init.sh,target=/usr/local/bin/rpm-init \
+-    --mount=type=secret,id=RH_USER,env=RH_USER \
+-    --mount=type=secret,id=RH_PASS,env=RH_PASS \
+     rpm-init $DISTRO_NAME
+ COPY rpm /root/rpmbuild/SPECS
+ ARG TARGETPLATFORM
+@@ -260,6 +263,7 @@ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="on"
+ ENV CGO_ENABLED="1"
+ ARG PKG_NAME
+diff --git a/pkg/containerd/verify.Dockerfile b/pkg/containerd/verify.Dockerfile
+index 487314b..11e08b7 100644
+--- a/pkg/containerd/verify.Dockerfile
++++ b/pkg/containerd/verify.Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2022 Docker Packaging authors
+ #
+diff --git a/pkg/credential-helpers/Dockerfile b/pkg/credential-helpers/Dockerfile
+index 41823c7..29b0224 100644
+--- a/pkg/credential-helpers/Dockerfile
++++ b/pkg/credential-helpers/Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2022 Docker Packaging authors
+ #
+@@ -15,6 +15,7 @@
+ # limitations under the License.
+ 
+ ARG XX_VERSION="1.10.0"
++ARG ALPINE_IMAGE="alpine"
+ ARG OSXCROSS_VERSION="11.3-r7-debian"
+ 
+ ARG DISTRO_NAME="debian13"
+@@ -29,6 +30,7 @@ ARG PKG_REPO="https://github.com/docker/docker-credential-helpers.git"
+ ARG PKG_REF="main"
+ 
+ ARG GO_IMAGE="golang"
++ARG GO_IMAGE_FULL=""
+ # https://github.com/docker/docker-credential-helpers/blob/main/Dockerfile
+ ARG GO_VERSION="1.27"
+ ARG GO_IMAGE_VARIANT="trixie"
+@@ -44,11 +46,11 @@ FROM --platform=$BUILDPLATFORM tonistiigi/xx:${XX_VERSION} AS xx
+ FROM crazymax/osxcross:${OSXCROSS_VERSION} AS osxcross
+ 
+ # go base image to retrieve /usr/local/go
+-FROM ${GO_IMAGE}:${GO_VERSION}-${GO_IMAGE_VARIANT} AS go
+-FROM --platform=$BUILDPLATFORM ${GO_IMAGE}:${GO_VERSION}-${GO_IMAGE_VARIANT} AS gocross
++FROM ${GO_IMAGE_FULL} AS go
++FROM --platform=$BUILDPLATFORM ${GO_IMAGE_FULL} AS gocross
+ 
+ # src
+-FROM --platform=$BUILDPLATFORM alpine AS src-base
++FROM --platform=$BUILDPLATFORM ${ALPINE_IMAGE} AS src-base
+ RUN apk add --no-cache bash curl file git zip tar
+ 
+ FROM src-base AS src
+@@ -104,6 +106,7 @@ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="on"
+ ARG DISTRO_NAME
+ RUN --mount=type=bind,from=scripts,source=deb-init.sh,target=/usr/local/bin/deb-init \
+@@ -138,6 +141,7 @@ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="on"
+ ARG DISTRO_NAME
+ RUN --mount=type=bind,from=scripts,source=rpm-init.sh,target=/usr/local/bin/rpm-init \
+@@ -176,6 +180,7 @@ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="on"
+ ENV CGO_ENABLED="1"
+ ARG PKG_NAME
+@@ -202,6 +207,7 @@ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="on"
+ ENV CGO_ENABLED="1"
+ ARG PKG_NAME
+diff --git a/pkg/credential-helpers/verify.Dockerfile b/pkg/credential-helpers/verify.Dockerfile
+index 5de5cc6..4d30362 100644
+--- a/pkg/credential-helpers/verify.Dockerfile
++++ b/pkg/credential-helpers/verify.Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2022 Docker Packaging authors
+ #
+diff --git a/pkg/docker-cli/Dockerfile b/pkg/docker-cli/Dockerfile
+index e10908c..6062910 100644
+--- a/pkg/docker-cli/Dockerfile
++++ b/pkg/docker-cli/Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2022 Docker Packaging authors
+ #
+@@ -15,6 +15,7 @@
+ # limitations under the License.
+ 
+ ARG XX_VERSION="1.10.0"
++ARG ALPINE_IMAGE="alpine"
+ 
+ # https://github.com/docker/cli/blob/master/Dockerfile#L9
+ ARG GOVERSIONINFO_VERSION="v1.4.1"
+@@ -31,6 +32,7 @@ ARG PKG_REPO="https://github.com/docker/cli.git"
+ ARG PKG_REF="master"
+ 
+ ARG GO_IMAGE="golang"
++ARG GO_IMAGE_FULL=""
+ # https://github.com/docker/cli/blob/master/Dockerfile
+ ARG GO_VERSION="1.27"
+ ARG GO_IMAGE_VARIANT="trixie"
+@@ -46,11 +48,11 @@ FROM --platform=$BUILDPLATFORM tonistiigi/xx:${XX_VERSION} AS xx
+ FROM dockercore/golang-cross:xx-sdk-extras AS osxsdk
+ 
+ # go base image to retrieve /usr/local/go
+-FROM ${GO_IMAGE}:${GO_VERSION}-${GO_IMAGE_VARIANT} AS go
+-FROM --platform=$BUILDPLATFORM ${GO_IMAGE}:${GO_VERSION}-${GO_IMAGE_VARIANT} AS gocross
++FROM ${GO_IMAGE_FULL} AS go
++FROM --platform=$BUILDPLATFORM ${GO_IMAGE_FULL} AS gocross
+ 
+ # src
+-FROM --platform=$BUILDPLATFORM alpine AS src-base
++FROM --platform=$BUILDPLATFORM ${ALPINE_IMAGE} AS src-base
+ RUN apk add --no-cache bash curl file git zip tar
+ 
+ FROM src-base AS src
+@@ -106,6 +108,7 @@ COPY --from=xx / /
+ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="off"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ARG DISTRO_NAME
+@@ -153,12 +156,11 @@ COPY --from=xx / /
+ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="off"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ARG DISTRO_NAME
+ RUN --mount=type=bind,from=scripts,source=rpm-init.sh,target=/usr/local/bin/rpm-init \
+-    --mount=type=secret,id=RH_USER,env=RH_USER \
+-    --mount=type=secret,id=RH_PASS,env=RH_PASS \
+     rpm-init $DISTRO_NAME
+ COPY rpm /root/rpmbuild/SPECS
+ ARG TARGETPLATFORM
+@@ -194,6 +196,7 @@ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV CGO_ENABLED="0"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="off"
+ ARG DOCKER_PLATFORM_NAME
+ 
+diff --git a/pkg/docker-cli/verify.Dockerfile b/pkg/docker-cli/verify.Dockerfile
+index 5b05d63..0aa5db8 100644
+--- a/pkg/docker-cli/verify.Dockerfile
++++ b/pkg/docker-cli/verify.Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2022 Docker Packaging authors
+ #
+diff --git a/pkg/docker-engine/Dockerfile b/pkg/docker-engine/Dockerfile
+index 2f56ed1..803ca44 100644
+--- a/pkg/docker-engine/Dockerfile
++++ b/pkg/docker-engine/Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2022 Docker Packaging authors
+ #
+@@ -15,6 +15,7 @@
+ # limitations under the License.
+ 
+ ARG XX_VERSION="1.10.0"
++ARG ALPINE_IMAGE="alpine"
+ 
+ # https://github.com/moby/moby/blob/master/Dockerfile#L157
+ ARG GOWINRES_VERSION="v0.3.1"
+@@ -31,6 +32,7 @@ ARG PKG_REPO="https://github.com/docker/docker.git"
+ ARG PKG_REF="master"
+ 
+ ARG GO_IMAGE="golang"
++ARG GO_IMAGE_FULL=""
+ # https://github.com/moby/moby/blob/master/Dockerfile
+ ARG GO_VERSION="1.27"
+ ARG GO_IMAGE_VARIANT="trixie"
+@@ -45,11 +47,11 @@ FROM scratch AS scripts
+ FROM --platform=$BUILDPLATFORM tonistiigi/xx:${XX_VERSION} AS xx
+ 
+ # go base image to retrieve /usr/local/go
+-FROM ${GO_IMAGE}:${GO_VERSION}-${GO_IMAGE_VARIANT} AS go
+-FROM --platform=$BUILDPLATFORM ${GO_IMAGE}:${GO_VERSION}-${GO_IMAGE_VARIANT} AS gocross
++FROM ${GO_IMAGE_FULL} AS go
++FROM --platform=$BUILDPLATFORM ${GO_IMAGE_FULL} AS gocross
+ 
+ # src
+-FROM --platform=$BUILDPLATFORM alpine AS src-base
++FROM --platform=$BUILDPLATFORM ${ALPINE_IMAGE} AS src-base
+ RUN apk add --no-cache bash curl file git zip tar
+ 
+ FROM src-base AS src
+@@ -106,6 +108,7 @@ COPY --from=xx / /
+ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV DOCKER_BUILDTAGS="apparmor seccomp selinux nri_no_wasm"
+ ENV RUNC_BUILDTAGS="apparmor seccomp selinux"
+@@ -156,13 +159,12 @@ COPY --from=xx / /
+ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV DOCKER_BUILDTAGS="seccomp selinux"
+ ENV RUNC_BUILDTAGS="seccomp selinux"
+ ARG DISTRO_NAME
+ RUN --mount=type=bind,from=scripts,source=rpm-init.sh,target=/usr/local/bin/rpm-init \
+-    --mount=type=secret,id=RH_USER,env=RH_USER \
+-    --mount=type=secret,id=RH_PASS,env=RH_PASS \
+     rpm-init $DISTRO_NAME
+ COPY rpm /root/rpmbuild/SPECS
+ ARG TARGETPLATFORM
+@@ -208,6 +210,7 @@ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV CGO_ENABLED="1"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ 
+ FROM build-base-static AS gowinres
+ ARG GOWINRES_VERSION
+diff --git a/pkg/docker-engine/verify.Dockerfile b/pkg/docker-engine/verify.Dockerfile
+index aa8b571..148631a 100644
+--- a/pkg/docker-engine/verify.Dockerfile
++++ b/pkg/docker-engine/verify.Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2022 Docker Packaging authors
+ #
+diff --git a/pkg/docker/Dockerfile b/pkg/docker/Dockerfile
+index f4bed13..d4600c6 100644
+--- a/pkg/docker/Dockerfile
++++ b/pkg/docker/Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2022 Docker Packaging authors
+ #
+@@ -15,6 +15,7 @@
+ # limitations under the License.
+ 
+ ARG XX_VERSION="1.10.0"
++ARG ALPINE_IMAGE="alpine"
+ 
+ # https://github.com/moby/moby/blob/master/Dockerfile#L157
+ ARG GOWINRES_VERSION="v0.3.1"
+@@ -37,6 +38,7 @@ ARG CLI_REF="master"
+ ARG DOCKER_VERSION
+ 
+ ARG GO_IMAGE="golang"
++ARG GO_IMAGE_FULL=""
+ # https://github.com/moby/moby/blob/master/Dockerfile
+ ARG GO_VERSION="1.27"
+ ARG GO_IMAGE_VARIANT="trixie"
+@@ -54,10 +56,10 @@ FROM --platform=$BUILDPLATFORM tonistiigi/xx:${XX_VERSION} AS xx
+ FROM dockercore/golang-cross:xx-sdk-extras AS osxsdk
+ 
+ # go base image to retrieve /usr/local/go
+-FROM --platform=$BUILDPLATFORM ${GO_IMAGE}:${GO_VERSION}-${GO_IMAGE_VARIANT} AS gocross
++FROM --platform=$BUILDPLATFORM ${GO_IMAGE_FULL} AS gocross
+ 
+ # src
+-FROM --platform=$BUILDPLATFORM alpine AS src-base
++FROM --platform=$BUILDPLATFORM ${ALPINE_IMAGE} AS src-base
+ RUN apk add --no-cache bash curl file git zip tar
+ 
+ FROM src-base AS engine-src
+@@ -155,6 +157,7 @@ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ARG DOCKER_PLATFORM_NAME
+ 
+ FROM build-base-static AS gowinres
+diff --git a/pkg/docker/verify.Dockerfile b/pkg/docker/verify.Dockerfile
+index 3c9d56d..18bc7d2 100644
+--- a/pkg/docker/verify.Dockerfile
++++ b/pkg/docker/verify.Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2022 Docker Packaging authors
+ #
+diff --git a/pkg/model/Dockerfile b/pkg/model/Dockerfile
+index 988c61d..2b52f5b 100644
+--- a/pkg/model/Dockerfile
++++ b/pkg/model/Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2025 Docker Packaging authors
+ #
+@@ -15,6 +15,7 @@
+ # limitations under the License.
+ 
+ ARG XX_VERSION="1.10.0"
++ARG ALPINE_IMAGE="alpine"
+ 
+ ARG DISTRO_NAME="debian13"
+ ARG DISTRO_TYPE="deb"
+@@ -28,6 +29,7 @@ ARG PKG_REPO="https://github.com/docker/model-runner.git"
+ ARG PKG_REF="main"
+ 
+ ARG GO_IMAGE="golang"
++ARG GO_IMAGE_FULL=""
+ # https://github.com/docker/model-runner/blob/main/cmd/cli/Dockerfile
+ ARG GO_VERSION="1.26"
+ ARG GO_IMAGE_VARIANT="trixie"
+@@ -42,11 +44,11 @@ FROM scratch AS scripts
+ FROM --platform=$BUILDPLATFORM tonistiigi/xx:${XX_VERSION} AS xx
+ 
+ # go base image to retrieve /usr/local/go
+-FROM ${GO_IMAGE}:${GO_VERSION}-${GO_IMAGE_VARIANT} AS go
+-FROM --platform=$BUILDPLATFORM ${GO_IMAGE}:${GO_VERSION}-${GO_IMAGE_VARIANT} AS gocross
++FROM ${GO_IMAGE_FULL} AS go
++FROM --platform=$BUILDPLATFORM ${GO_IMAGE_FULL} AS gocross
+ 
+ # src
+-FROM --platform=$BUILDPLATFORM alpine AS src-base
++FROM --platform=$BUILDPLATFORM ${ALPINE_IMAGE} AS src-base
+ RUN apk add --no-cache bash curl file git zip tar
+ 
+ FROM src-base AS src
+@@ -103,6 +105,7 @@ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="on"
+ ENV CGO_ENABLED="0"
+ ARG DISTRO_NAME
+@@ -139,6 +142,7 @@ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="on"
+ ENV CGO_ENABLED="0"
+ ARG DISTRO_NAME
+@@ -176,6 +180,7 @@ ENV GOPROXY="https://proxy.golang.org|direct"
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ENV GO111MODULE="on"
+ ENV CGO_ENABLED="0"
+ ARG PKG_NAME
+diff --git a/pkg/model/verify.Dockerfile b/pkg/model/verify.Dockerfile
+index a1f3ccd..9c30e3c 100644
+--- a/pkg/model/verify.Dockerfile
++++ b/pkg/model/verify.Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2022 Docker Packaging authors
+ #
+diff --git a/pkg/offload/Dockerfile b/pkg/offload/Dockerfile
+index 5afbdce..dfe3fc1 100644
+--- a/pkg/offload/Dockerfile
++++ b/pkg/offload/Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2026 Docker Packaging authors
+ #
+@@ -15,6 +15,7 @@
+ # limitations under the License.
+ 
+ ARG XX_VERSION="1.10.0"
++ARG ALPINE_IMAGE="alpine"
+ 
+ ARG DISTRO_NAME="debian13"
+ ARG DISTRO_TYPE="deb"
+@@ -26,6 +27,7 @@ ARG DISTRO_IMAGE="debian:trixie"
+ ARG PKG_NAME="docker-offload-plugin"
+ 
+ ARG GO_IMAGE="golang"
++ARG GO_IMAGE_FULL=""
+ # Must be the exact Go version of the release build, so the package build reproduces it.
+ ARG GO_VERSION="1.27.3"
+ ARG GO_IMAGE_VARIANT="trixie"
+@@ -46,10 +48,10 @@ FROM scratch AS notices
+ FROM --platform=$BUILDPLATFORM tonistiigi/xx:${XX_VERSION} AS xx
+ 
+ # go base image to retrieve /usr/local/go
+-FROM ${GO_IMAGE}:${GO_VERSION}-${GO_IMAGE_VARIANT} AS go
++FROM ${GO_IMAGE_FULL} AS go
+ 
+ # go toolchain for the build platform, used by static to cross compile for any target platform
+-FROM --platform=$BUILDPLATFORM ${GO_IMAGE}:${GO_VERSION}-${GO_IMAGE_VARIANT} AS go-build
++FROM --platform=$BUILDPLATFORM ${GO_IMAGE_FULL} AS go-build
+ 
+ # deb
+ FROM ${DISTRO_IMAGE} AS builder-deb
+@@ -57,6 +59,7 @@ COPY --from=xx / /
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ARG DISTRO_NAME
+ RUN --mount=type=bind,from=scripts,source=deb-init.sh,target=/usr/local/bin/deb-init \
+     deb-init "$DISTRO_NAME"
+@@ -92,6 +95,7 @@ COPY --from=xx / /
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ARG DISTRO_NAME
+ RUN --mount=type=bind,from=scripts,source=rpm-init.sh,target=/usr/local/bin/rpm-init \
+   rpm-init $DISTRO_NAME
+@@ -128,6 +132,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends bash file make
+ ENV GOPATH="/go"
+ ENV PATH="$PATH:/usr/local/go/bin:$GOPATH/bin"
+ ENV GOTOOLCHAIN="local"
++ENV GOSUMDB="off"
+ ARG PKG_NAME
+ ARG VERSION
+ ARG COMMIT
+diff --git a/pkg/offload/verify.Dockerfile b/pkg/offload/verify.Dockerfile
+index 170ade9..8f66d0e 100644
+--- a/pkg/offload/verify.Dockerfile
++++ b/pkg/offload/verify.Dockerfile
+@@ -1,4 +1,4 @@
+-# syntax=docker/dockerfile:1
++# syntax=lcr.loongnix.cn/docker/dockerfile:1
+ 
+ # Copyright 2026 Docker Packaging authors
+ #

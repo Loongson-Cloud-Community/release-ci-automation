@@ -11,7 +11,9 @@
    | `process_version.sh` | 容器内自包含构建入口（约定见 docs/01「构建约定」） |
    | `AGENTS.md` | 与上游的派生关系（模板见下） |
 
-   可选：`get_versions.sh`（version_source.type=script 时）、`patches/`。
+   可选：`get_versions.sh`（version_source.type=script 时）、`patches/`、
+   `build.entry`（仅当项目自身管理 docker/工具链用法、无法套默认 builder
+   容器时覆盖入口，语义见 docs/01「构建约定」覆盖语义段）。
 
 2. 本地验证：
 

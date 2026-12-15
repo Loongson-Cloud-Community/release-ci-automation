@@ -1,0 +1,26 @@
+diff --git a/hack/scripts/rpm-init.sh b/hack/scripts/rpm-init.sh
+--- a/hack/scripts/rpm-init.sh
++++ b/hack/scripts/rpm-init.sh
+@@ -85,6 +85,9 @@ case "$pkgrelease" in
+   fedora*)
+     dnfRetry install -y git rpm-build rpmlint dnf-plugins-core
+     ;;
++  anolis*)
++    dnfRetry install -y git rpm-build dnf-plugins-core
++    ;;
+   rockylinux8|almalinux8)
+     dnfRetry install -y git rpm-build rpmlint dnf-plugins-core epel-release
+     dnf config-manager --set-enabled powertools
+diff --git a/hack/scripts/verify-rpm-init.sh b/hack/scripts/verify-rpm-init.sh
+--- a/hack/scripts/verify-rpm-init.sh
++++ b/hack/scripts/verify-rpm-init.sh
+@@ -76,6 +76,9 @@ case "$pkgrelease" in
+   fedora*)
+     dnfRetry install -y findutils dnf-plugins-core
+     ;;
++  anolis*)
++    dnfRetry install -y findutils dnf-plugins-core
++    ;;
+   rockylinux8|almalinux8)
+     dnfRetry install -y findutils dnf-plugins-core epel-release
+     dnf config-manager --set-enabled powertools

@@ -154,11 +154,23 @@ def release_exists(repo: str, tag: str) -> bool:
     ).returncode == 0
 
 
-def do_build(project_dir: Path, name: str, version: str, dry_run: bool) -> None:
-    """构建约定（固定，不在 config 中出现）：
+def do_build(project_dir: Path, name: str, version: str, dry_run: bool,
+             entry: str = "") -> None:
+    """构建约定（默认，不在 config 中出现）：
     docker build -t {name}-builder -f Dockerfile.build .
     docker run … {name}-builder /bin/bash /workspace/process_version.sh {version}
+
+    build.entry 覆盖时：宿主机直接执行 bash <entry> {version}，项目自管
+    工具链/容器用法（如自身以 docker 构建的项目）。契约不变：产物落
+    dists/{version}/，平铺为文件。
     """
+    if entry:
+        script = project_dir / entry
+        if not dry_run and not script.is_file():
+            sys.exit(f"❌ Error: entry not found: {script}")
+        run_cmd(["bash", str(script), version], dry_run)
+        return
+
     image = f"{name}-builder"
     for f in ("Dockerfile.build", "process_version.sh"):
         if not dry_run and not (project_dir / f).is_file():
@@ -209,6 +221,7 @@ def main() -> None:
     global_cfg = load_global()
     rel = release_defaults(cfg, global_cfg)
     name = cfg["project"]["name"]
+    entry = (cfg.get("build") or {}).get("entry", "")
 
     # 版本解析：手动指定 > version_source（脚本覆盖内置检测）
     versions = [args.version] if args.version else detect_versions(project_dir, cfg)
@@ -225,7 +238,7 @@ def main() -> None:
             print(f"Release {tag} already exists in {rel['repo']}. Skipping.")
             continue
 
-        do_build(project_dir, name, version, args.dry_run)
+        do_build(project_dir, name, version, args.dry_run, entry)
 
         if args.release:
             do_release(project_dir, rel, version, args.dry_run)

@@ -1,0 +1,16 @@
+# projects/docker/config.yml — LoongArch Docker RPM 发布（docker + 组件 RPM 打包）
+project:
+  name: docker
+
+# 内置检测：docker/docker 的 GitHub Release，tag 形如 docker-v29.10.2
+version_source:
+  type: github_releases
+  repository: "docker/docker"
+  tag_regex: "^docker-v([0-9]+\\.[0-9]+\\.[0-9]+)$"
+
+# 覆盖默认构建约定：本项目自身驱动 docker buildx bake 构建 RPM，
+# 入口脚本在宿主机直接执行，不套 {name}-builder 容器（语义见 docs/01「构建约定」）
+build:
+  entry: process_version.sh
+
+# release 走默认：tag/title={version}，assets=dists/{version}/*

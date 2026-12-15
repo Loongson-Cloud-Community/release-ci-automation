@@ -70,6 +70,9 @@ release:                              # 可选；全省略走默认
   tag: "mariadb-{version}"               # 默认 {version}
   title: "mariadb-{version}"             # 默认 {version}
   assets: "dists/{version}/*"            # 默认 dists/{version}/*
+
+build:                                # 可选；仅覆盖默认构建约定时出现
+  entry: process_version.sh            # 覆盖构建入口（项目目录内脚本，$1=版本号）
 ```
 
 ### 约束规则
@@ -81,8 +84,10 @@ release:                              # 可选；全省略走默认
 | 手动指定版本 | `build.py <dir> <version>` / workflow_dispatch.inputs.version 覆盖一切检测 |
 | `release.*` 模板变量 | 只允许 `{version}` 占位符 |
 | `assets` | 相对项目目录的 glob，构建产物必须落在 `dists/{version}/` |
+| `build.entry` | 项目目录内脚本路径；声明后宿主机直接执行 `bash <entry> {version}`，跳过默认 docker 约定；产物契约不变 |
+| 产物形态 | `dists/{version}/` 下平铺为文件（不含子目录），作为 release 资产 |
 
-## 构建约定（强制，不在 config 中声明）
+## 构建约定（默认强制；`build.entry` 可覆盖调用方式）
 
 所有项目一律在 docker 中构建，命令形态唯一：
 
@@ -96,6 +101,12 @@ docker run --rm -v projects/{p}:/workspace -e VERSION={version} \
   `$1`=版本号；`/workspace` 为项目目录挂载；克隆上游、打补丁、编译、打包全部
   在脚本内完成；产物输出 `/workspace/dists/{version}/`
 - 构建脚本自己持有上游引用（org/repo 写在脚本内），config 只负责版本检测与发布
+
+覆盖语义（`build.entry` 声明时）：跳过上述两条 docker 命令，改为在宿主机
+直接执行 `bash projects/{p}/<entry> {version}`。适用于自身已管理 docker/工具链
+用法的项目（如以 `docker buildx bake` 在容器内构建的项目，再套 builder 容器
+会嵌套 docker 且破坏其流程）。入口脚本契约与默认一致：`$1`=版本号、
+自包含、产物落 `dists/{version}/`。
 
 ## build.py 外部接口（不可随意变更）
 
@@ -131,8 +142,9 @@ build.py projects/{p}
 
 ## 关键约束
 
-1. **构建只在 docker 中进行**：入口唯一 `process_version.sh`，Dockerfile 唯一
-   `Dockerfile.build`，镜像名唯一 `{name}-builder`；config 中不出现任何 build 配置。
+1. **构建默认只在 docker 中进行**：入口唯一 `process_version.sh`，Dockerfile 唯一
+   `Dockerfile.build`，镜像名唯一 `{name}-builder`；config 默认不出现任何 build
+   配置。例外仅 `build.entry`（调用方式覆盖），入口契约不许变。
 2. **版本检测带认证且强校验**：GitHub API 调用带 Authorization；版本输出必须非空、
    非 "null"、匹配 `[0-9A-Za-z][0-9A-Za-z._+-]*`，否则直接退出（限流/异常不得流入构建）。
 3. **gh 调用一律显式 GH_TOKEN**（CI 中注入 secrets.RELEASE_TOKEN），不做
