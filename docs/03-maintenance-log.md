@@ -67,3 +67,20 @@
 - 动因：首个真实触发（run 49463127725）按设计 fail-fast 在签名密钥检查；
   签名与元数据不属于「构建 RPM」核心诉求，简化后流水线可无人工密钥操作
   端到端跑通。
+
+## 2026-12-15 本地验证修复三连：readonly 冲突 / --var / buildx 驱动
+
+- 全链路本地验证（`build.py --test projects/docker 29.10.2`）逐个修复：
+  1. 入口 `readonly PLATFORM` 与锁文件 source 的 `PLATFORM=` 冲突
+     （"PLATFORM: readonly variable"）→ 变量改小写 `platform`；
+  2. `docker buildx bake --var K=V` 报 unknown flag —— `--var` 不是 buildx
+     参数（v0.30 亦无）。实测 bake HCL 变量可被同名环境变量覆盖 →
+     build/verify 脚本全部改为 export / `VAR=VALUE` 前缀传递；
+  3. container 驱动启动 buildkit 报 "no matching manifest for linux/loong64"
+     —— 官方 moby/buildkit 镜像无 loong64。改用
+     `lcr.loongnix.cn/library/buildkit:latest`（buildkitd v0.23.2.m loong64，
+     注意 `lcr.loongnix.cn/docker/buildkit` 是 dockerfile frontend 镜像不是
+     buildkitd）。入口自动创建 docker-container builder 供 bake 使用。
+- 验证通过产物：dists/29.10.2/ 平铺 7 个 RPM（containerd.io、docker-ce、
+  docker-ce-cli、docker-ce-rootless-extras、buildx/compose 插件、docker 元包），
+  与「仅上传 RPM」策略一致。bake 的 provenance attestation 正常生成。

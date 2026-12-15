@@ -41,48 +41,48 @@ export GO_IMAGE_VARIANT
 export ALPINE_IMAGE
 
 cd "${PACKAGING_DIR}"
+# bake HCL 变量通过环境变量覆盖（buildx 无 --var 参数，实测 env 覆盖生效）：
+# 公共变量已在上方 export，目标特有变量用 VAR=VALUE 前缀形式传给 bake 进程
+export PKG_RPM_RELEASE
 common=(
     docker buildx bake
     -f docker-bake.hcl
     -f "${OVERRIDE_FILE}"
-    --var "GO_IMAGE_FULL=${GO_IMAGE_FULL}"
-    --var "ALPINE_IMAGE=${ALPINE_IMAGE}"
-    --var "PKG_RPM_RELEASE=${PKG_RPM_RELEASE}"
 )
 
 echo "building containerd ${CONTAINERD_REF} with runc ${RUNC_REF}" >&2
+PKG_REPO="${CONTAINERD_REPO}" \
+PKG_REF="${CONTAINERD_REF}" \
+RUNC_REF="${RUNC_REF}" \
 "${common[@]}" \
-    --var "PKG_REPO=${CONTAINERD_REPO}" \
-    --var "PKG_REF=${CONTAINERD_REF}" \
-    --var "RUNC_REF=${RUNC_REF}" \
     "pkg-containerd-${PACKAGE_DISTRO}"
 
 echo "building Docker Engine ${ENGINE_REF}" >&2
+PKG_REPO="${DOCKER_ENGINE_REPO}" \
+PKG_REF="${ENGINE_REF}" \
+DOCKER_VERSION="${DOCKER_VERSION}" \
+DOCKER_PLATFORM_NAME="${DOCKER_PLATFORM_NAME}" \
 "${common[@]}" \
-    --var "PKG_REPO=${DOCKER_ENGINE_REPO}" \
-    --var "PKG_REF=${ENGINE_REF}" \
-    --var "DOCKER_VERSION=${DOCKER_VERSION}" \
-    --var "DOCKER_PLATFORM_NAME=${DOCKER_PLATFORM_NAME}" \
     "pkg-docker-engine-${PACKAGE_DISTRO}"
 
 echo "building Docker CLI ${CLI_REF}" >&2
+PKG_REPO="${DOCKER_CLI_REPO}" \
+PKG_REF="${CLI_REF}" \
+DOCKER_VERSION="${DOCKER_VERSION}" \
+DOCKER_PLATFORM_NAME="${DOCKER_PLATFORM_NAME}" \
 "${common[@]}" \
-    --var "PKG_REPO=${DOCKER_CLI_REPO}" \
-    --var "PKG_REF=${CLI_REF}" \
-    --var "DOCKER_VERSION=${DOCKER_VERSION}" \
-    --var "DOCKER_PLATFORM_NAME=${DOCKER_PLATFORM_NAME}" \
     "pkg-docker-cli-${PACKAGE_DISTRO}"
 
 echo "building Docker Buildx ${BUILDX_REF}" >&2
+PKG_REPO="${BUILDX_REPO}" \
+PKG_REF="${BUILDX_REF}" \
 "${common[@]}" \
-    --var "PKG_REPO=${BUILDX_REPO}" \
-    --var "PKG_REF=${BUILDX_REF}" \
     "pkg-buildx-${PACKAGE_DISTRO}"
 
 echo "building Docker Compose ${COMPOSE_REF}" >&2
+PKG_REPO="${COMPOSE_REPO}" \
+PKG_REF="${COMPOSE_REF}" \
 "${common[@]}" \
-    --var "PKG_REPO=${COMPOSE_REPO}" \
-    --var "PKG_REF=${COMPOSE_REF}" \
     "pkg-compose-${PACKAGE_DISTRO}"
 
 meta_rpm="$("${ROOT_DIR}/scripts/build-meta-rpm.sh" "${RELEASE_FILE}")"

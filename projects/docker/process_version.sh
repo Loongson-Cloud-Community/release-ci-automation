@@ -10,7 +10,8 @@
 set -euo pipefail
 
 readonly version="${1:?usage: $0 <docker-version>}"
-readonly PLATFORM="anolis-23"
+# 注意：小写，避免与锁文件 source 进来的 PLATFORM 变量冲突
+readonly platform="anolis-23"
 
 readonly workspace="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "${workspace}"
@@ -19,14 +20,27 @@ echo "   🏢 Org:   docker"
 echo "   📦 Proj:  docker"
 echo "   🏷️  Ver:   ${version}"
 
+# ── buildx 驱动准备：bake 的 provenance attestation 需要 docker-container 驱动
+# （默认 docker 驱动报 "Attestation is not supported for the docker driver"，
+#   项目 README 的环境要求即 docker-container builder，这里自动准备。
+#   官方 moby/buildkit 镜像无 loong64 manifest，须用 LCR 的 buildkitd 镜像） ──
+readonly builder_name="docker-packaging-builder"
+readonly buildkit_image="lcr.loongnix.cn/library/buildkit:latest"
+if ! docker buildx inspect "${builder_name}" >/dev/null 2>&1; then
+    echo "🔧 [Builder] 创建 docker-container buildx builder: ${builder_name}"
+    docker buildx create --name "${builder_name}" --driver docker-container \
+        --driver-opt "image=${buildkit_image}" >/dev/null
+fi
+export BUILDX_BUILDER="${builder_name}"
+
 # ── 版本锁文件：已锁定则复用（可复现），否则解析生成 ──────────────
-readonly release_file="${workspace}/releases/${PLATFORM}/docker-${version}.env"
+readonly release_file="${workspace}/releases/${platform}/docker-${version}.env"
 if [[ -f "${release_file}" ]]; then
     echo "📦 [Resolve] 使用已有锁文件 ${release_file}"
 else
     echo "📦 [Resolve] 解析 Docker ${version} 组件版本..."
     mkdir -p "$(dirname "${release_file}")"
-    "${workspace}/scripts/resolve-release.sh" "${version}" "${PLATFORM}" > "${release_file}"
+    "${workspace}/scripts/resolve-release.sh" "${version}" "${platform}" > "${release_file}"
 fi
 
 # shellcheck disable=SC1090
@@ -38,7 +52,7 @@ readonly release_dir="${workspace}/out/releases/${release_id}"
 rm -rf "${release_dir}" "${workspace}/dists/${version}"
 
 # ── 构建 → 校验（不签名、不生成元数据） ───────────────────────────
-echo "🔨 [Build] 构建 Docker ${DOCKER_VERSION} RPM（${PLATFORM}）..."
+echo "🔨 [Build] 构建 Docker ${DOCKER_VERSION} RPM（${platform}）..."
 "${workspace}/scripts/build-release.sh" "${release_file}"
 "${workspace}/scripts/verify-release.sh" "${release_file}"
 
