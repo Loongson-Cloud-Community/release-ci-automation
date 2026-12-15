@@ -1,0 +1,12 @@
+# projects/kubelet/config.yml
+project:
+  name: kubelet
+
+# 上游 tag 带 v 前缀（v1.37.2），版本号 = tag 原样，与既有 release 标签一致
+version_source:
+  type: github_releases
+  repository: "kubernetes/kubernetes"
+
+# 标题与旧舰队历史 release 风格一致
+release:
+  title: "Release {version}"

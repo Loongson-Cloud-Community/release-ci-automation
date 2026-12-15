@@ -1,0 +1,8 @@
+FROM lcr.loongnix.cn/library/golang:1.27-alpine
+
+RUN apk add --no-cache \
+  make \
+  bash \
+  git
+
+CMD ["/bin/bash"]

@@ -1,0 +1,22 @@
+FROM lcr.loongnix.cn/library/golang:1.27
+
+RUN apt-get update && apt-get install -y \
+    bash \
+    sed \
+    wget \
+    git \
+    coreutils \
+    gcc \
+    libc6-dev \
+    libseccomp-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# 安装 goreleaser (loong64)
+RUN wget -q https://github.com/goreleaser/goreleaser/releases/download/v2.18.0/goreleaser_Linux_loong64.tar.gz \
+    && tar -xzf goreleaser_Linux_loong64.tar.gz \
+    && mv goreleaser /usr/local/bin/goreleaser \
+    && rm -f goreleaser_Linux_loong64.tar.gz
+
+WORKDIR /workspace
+
+CMD ["/bin/bash"]

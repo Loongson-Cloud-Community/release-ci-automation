@@ -137,7 +137,8 @@ build.py projects/{p}
   ├─ docker build -t {name}-builder -f Dockerfile.build . （统一命令）
   ├─ docker run … {name}-builder /bin/bash /workspace/process_version.sh {version}
   │     → dists/{version}/
-  └─ (--release) gh release create {tag} --repo {release.repo} --title … dists/{version}/*
+  └─ (--release) 生成 manifest.json 构建清单（产物 name/size/sha256，临时目录）
+       gh release create {tag} --repo {release.repo} --title … dists/{version}/* manifest.json
 ```
 
 ## 关键约束
@@ -151,10 +152,14 @@ build.py projects/{p}
    `gh auth status` 预检查（env token 注入方式下该检查不可靠）。
 4. **release 即记录**：skip 判断只看目标仓库 release 是否存在，不维护
    processed_versions.txt 之类的状态文件。
-5. **--dry-run 零副作用**；`--versions` stdout 只输出纯数据，调试信息只能走 stderr。
-6. **workflow 不写项目逻辑**：薄封装只有 cron/dispatch 与 `project:` 参数，
+5. **构建清单随 release 发布**：`--release` 时 build.py 统一生成
+   `manifest.json`（schema_version/project/version/tag/repo/upstream/arch/
+   build_time + artifacts[name/size/sha256]），作为 release 资产上传，
+   供刮削端按固定文件名抓取；项目脚本不自产清单。
+6. **--dry-run 零副作用**；`--versions` stdout 只输出纯数据，调试信息只能走 stderr。
+7. **workflow 不写项目逻辑**：薄封装只有 cron/dispatch 与 `project:` 参数，
    逻辑全部收敛在 tools/build.py，防止笔误在多 workflow 间扩散。
-7. **--test 与 --release 互斥**；只有 `--release` 会创建 release。
+8. **--test 与 --release 互斥**；只有 `--release` 会创建 release。
 
 ## CI 结构
 

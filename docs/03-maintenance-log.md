@@ -99,3 +99,47 @@
   bake 的 attestation 正常。
 - cloud-builder-02 上过渡期产物 `docker-packaging-builder` 待在途 CI 结束后
   `docker buildx rm` 清理。
+
+## 2026-12-15 构建清单（manifest.json）+ 首批 11 个简单项目迁移
+
+- 构建清单（用户需求：便于刮削制品）：`build.py --release` 统一生成
+  `manifest.json` 作为 release 资产——schema_version/project/version/tag/
+  repo/upstream/arch/build_time + artifacts[name/size/sha256（分块计算）]。
+  清单在 glob 产物后生成（不含自身、无自引用），临时目录内固定文件名；
+  --dry-run 零副作用不生成。项目脚本不自产清单（旧 build.sh 的 release.txt
+  取消）。docs/01 已同步。
+- 从旧舰队失败名单 30 个筛选 11 个简单项目迁入 projects/：minijinja、
+  cadvisor、flannel、trivy、thanos、influx-cli、rabbitmqadmin-ng、
+  tailwindcss、kubelet、csi-driver-nfs、local-path-provisioner。全部本地
+  `build.py --test` 实构建通过。版本闭环与既有 release 标签一致：
+  9 个 version=上游 tag 原样（默认 tag/title 即对齐历史，title 一行 override
+  "Release {version}"）；csi-driver-nfs、local-path-provisioner 裸版本
+  （tag_regex "^v(.+)$" 提取）。
+- 迁移中逐项修复（旧舰队失败根因在新流水线重现并解决）：
+  1. **Go 工具链（LCR golang 镜像 GOTOOLCHAIN=local）**：镜像自带 Go 必须
+     满足上游 go.mod——trivy（v0.77.0 要 ≥1.27）、thanos（要 ≥1.26.10）、
+     influx-cli（要 ≥1.27）升 golang:1.27；cadvisor 用 1.25 时链接报 loong64
+     `unknown relocation type 110`，升 1.27 一并解决；local-path-provisioner
+     的 files/Dockerfile 改 `GOTOOLCHAIN=auto`（go.mod 锁定版本随上游漂移，
+     auto 经 goproxy.cn 按需拉工具链，一劳永逸）。
+  2. **csi-driver-nfs**：yum 全程 `--disablerepo=kernel-6`（AnolisOS 23
+     kernel-6 源 404，旧舰队失败根因之一）；清除旧仓库 CUDA/JETPACK 模板
+     残留 ARG。
+  3. **tailwindcss**：gnu/musl 两 Dockerfile 合并为单镜像双 libc（musl-gcc
+     交叉，cdylib 用 -crt-static 同 swc 语义）；上游 rust-toolchain.toml
+     锁定工具链，target std 须在源码树内 `rustup target add`（旧 musl 版
+     靠 alpine 原生 host std，合并后 musl 构建报 E0463 can't find crate
+     for core；且锁定工具链每次构建 rustup 下载，网络慢时 30min+）。
+  4. **local-path-provisioner**：`build.entry` 覆盖（自管 docker buildx，
+     同 docker 项目模式）；files/Dockerfile 的 `# syntax=` frontend 换
+     `lcr.loongnix.cn/docker/dockerfile:1`（官方 frontend 镜像无 loong64）；
+     版本检测用 get_versions.sh（跟踪含 rc 的全部 release——releases/latest
+     会漏 rc 预发布）。
+- 11 个薄 workflow `release-{p}.yml`（每日 cron 错峰 + workflow_dispatch
+  手动版本）。CI 首次真实触发（--release 发布）留待用户决定时机。
+- 分诊存档：dd-trace-py / polars / libdatadog / libddwaf / nodejs-wheel-musl
+  （该名在 loongarch64-releases 不存在，真名 nodejs-wheel-musl）在旧舰队
+  build() 是空壳从未实现（polars 的 UPSTREAM 字段还是 BerriAI/litellm
+  复制残留）——属从零开发而非迁移；B 组 swc/ollama/pyroscope 与 C 组
+  复杂项目（elasticsearch/kibana/logstash/flink/neo4j/milvus/ml-cpp/
+  next.js/grpc-java/kong/percona-xtrabackup）留待后续批次。

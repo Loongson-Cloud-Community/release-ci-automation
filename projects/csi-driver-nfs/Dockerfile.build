@@ -1,0 +1,13 @@
+FROM lcr.loongnix.cn/openanolis/anolisos:23.1
+
+# AnolisOS 23 的 kernel-6 源已失效（repomd 404），yum 全程禁用
+# （旧舰队构建失败根因之一，见 docs/03 2026-12-15 之前的失败分析）
+RUN yum update -y --disablerepo=kernel-6 \
+    && yum install -y --disablerepo=kernel-6 \
+       tar cmake gcc gcc-c++ golang libstdc++-static glibc-static zstd \
+    && yum clean all
+
+ENV LDFLAGS=-s
+RUN go env -w GOPROXY=https://goproxy.cn,direct
+
+CMD ["/bin/bash"]

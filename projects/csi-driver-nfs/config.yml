@@ -1,0 +1,13 @@
+# projects/csi-driver-nfs/config.yml
+project:
+  name: csi-driver-nfs
+
+# 上游 tag 带 v 前缀（v4.13.3），既有 release 标签为裸版本（4.13.3），提取之
+version_source:
+  type: github_releases
+  repository: "kubernetes-csi/csi-driver-nfs"
+  tag_regex: "^v(.+)$"
+
+# 标题与旧舰队历史 release 风格一致
+release:
+  title: "Release {version}"

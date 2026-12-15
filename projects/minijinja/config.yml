@@ -1,0 +1,12 @@
+# projects/minijinja/config.yml
+project:
+  name: minijinja
+
+# 上游 tag 为裸版本号（如 2.24.0），即版本号，无需 tag_regex
+version_source:
+  type: github_releases
+  repository: "mitsuhiko/minijinja"
+
+# 标题与旧舰队历史 release 风格一致（默认 title 只有 {version}）
+release:
+  title: "Release {version}"

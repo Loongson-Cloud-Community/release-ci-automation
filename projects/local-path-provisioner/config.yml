@@ -1,0 +1,18 @@
+# projects/local-path-provisioner/config.yml
+project:
+  name: local-path-provisioner
+
+# 上游 tag 带 v 前缀（v0.0.37-rc2），既有 release 标签为裸版本（0.0.37-rc2）。
+# 跟踪全部 release（含 rc）：releases/latest 会漏掉 rc 预发布，故用脚本检测
+version_source:
+  type: script
+  script: get_versions.sh
+
+# 项目自管 docker 用法：以上游 Dockerfile 的 binary 目标经 docker buildx
+# 在容器内构建二进制，不套默认 builder 容器（docs/01「构建约定」覆盖语义）
+build:
+  entry: process_version.sh
+
+# 标题与旧舰队历史 release 风格一致
+release:
+  title: "Release {version}"

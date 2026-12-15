@@ -20,13 +20,16 @@
 
 import argparse
 import glob
+import hashlib
 import json
 import os
 import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
@@ -183,18 +186,56 @@ def do_build(project_dir: Path, name: str, version: str, dry_run: bool,
              image, "/bin/bash", "/workspace/process_version.sh", version], dry_run)
 
 
-def do_release(project_dir: Path, rel: dict, version: str, dry_run: bool) -> None:
+def sha256_file(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+def write_manifest(cfg: dict, rel: dict, version: str, assets: list) -> str:
+    """构建清单（manifest.json）：随 release 一起发布的产物清单，供刮削。
+    在 glob 产物之后生成，只列真实产物（不含清单自身）。返回文件路径
+    （临时目录内固定名 manifest.json，gh release create 按 basename 上传）。
+    """
+    manifest = {
+        "schema_version": 1,
+        "project": cfg["project"]["name"],
+        "version": version,
+        "tag": rel["tag"].format(version=version),
+        "repo": rel["repo"],
+        "upstream": (cfg.get("version_source") or {}).get("repository", ""),
+        "arch": "loongarch64",
+        "build_time": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "artifacts": [
+            {
+                "name": os.path.basename(a),
+                "size": os.path.getsize(a),
+                "sha256": sha256_file(a),
+            }
+            for a in assets
+        ],
+    }
+    tmpdir = tempfile.mkdtemp(prefix="release-manifest-")
+    path = os.path.join(tmpdir, "manifest.json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2, ensure_ascii=False)
+    return path
+
+def do_release(project_dir: Path, cfg: dict, rel: dict, version: str, dry_run: bool) -> None:
     tag = rel["tag"].format(version=version)
     title = rel["title"].format(version=version)
     assets_pattern = str(project_dir / rel["assets"].format(version=version))
     assets = sorted(glob.glob(assets_pattern))
     if not assets and not dry_run:
         sys.exit(f"❌ Error: no assets match {assets_pattern}")
+    # 构建清单随 release 发布（--dry-run 零副作用：不生成、不上传）
+    extra = [write_manifest(cfg, rel, version, assets)] if not dry_run else []
     run_cmd(["gh", "release", "create", tag,
              "--repo", rel["repo"],
              "--title", title,
              "--notes", f"Automated build for {tag}",
-             *assets], dry_run)
+             *assets, *extra], dry_run)
 
 
 # ── 主流程 ──────────────────────────────────────────────────────────
@@ -241,7 +282,7 @@ def main() -> None:
         do_build(project_dir, name, version, args.dry_run, entry)
 
         if args.release:
-            do_release(project_dir, rel, version, args.dry_run)
+            do_release(project_dir, cfg, rel, version, args.dry_run)
 
 
 if __name__ == "__main__":
