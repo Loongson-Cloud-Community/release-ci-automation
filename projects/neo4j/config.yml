@@ -1,0 +1,13 @@
+# projects/neo4j/config.yml
+project:
+  name: neo4j
+
+# 上游 neo4j/neo4j 只发 tag 不发 GitHub Releases，用脚本检测：
+# 裸版本 tag（5.26.33）取最新，与既有 release 标签一致
+version_source:
+  type: script
+  script: get_versions.sh
+
+# 标题与旧舰队历史 release 风格一致
+release:
+  title: "Release {version}"

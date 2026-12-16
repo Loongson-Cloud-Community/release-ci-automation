@@ -1,0 +1,45 @@
+FROM lcr.loongnix.cn/library/openjdk:17-slim
+
+RUN apt-get update && apt-get install -y \
+    ca-certificates \
+    git \
+    wget \
+    python3 \
+    build-essential \
+    pkg-config \
+    libatomic1 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN wget -O /tmp/node.tar.gz https://github.com/loong64/node/releases/download/v22.22.3/node-v22.22.3-linux-loong64.tar.gz \
+    && mkdir -p /opt/node \
+    && tar -xzf /tmp/node.tar.gz -C /opt/node --strip-components=1 \
+    && rm -f /tmp/node.tar.gz
+
+ENV PATH=/opt/node/bin:$PATH
+
+# 预装 maven 3.8.6：构建用 mvn 直跑（旧舰队 mvnw 的发行包下载+SHA 校验是
+# 失败点，见 AGENTS.md）。注意 flink 的 enforcer 精确要求 Maven [3.8.6,3.8.6]，
+# 版本必须锁死
+RUN wget -O /tmp/maven.tar.gz https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.8.6/apache-maven-3.8.6-bin.tar.gz \
+    && mkdir -p /opt/maven \
+    && tar -xzf /tmp/maven.tar.gz -C /opt/maven --strip-components=1 \
+    && rm -f /tmp/maven.tar.gz
+
+ENV MAVEN_HOME=/opt/maven
+ENV PATH=$MAVEN_HOME/bin:$PATH
+ENV MAVEN_OPTS="-Xmx2048m"
+
+# central 走 aliyun 镜像（直连 maven central 下载损坏 Tag mismatch 是已知
+# 失败点，镜像更稳更快；loongnix 等其他仓库不受影响）
+RUN mkdir -p /root/.m2 && printf '%s\n' \
+    '<settings>' \
+    '  <mirrors>' \
+    '    <mirror>' \
+    '      <id>aliyun-central</id>' \
+    '      <mirrorOf>central</mirrorOf>' \
+    '      <url>https://maven.aliyun.com/repository/central</url>' \
+    '    </mirror>' \
+    '  </mirrors>' \
+    '</settings>' > /root/.m2/settings.xml
+
+CMD ["/bin/bash"]

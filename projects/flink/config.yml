@@ -1,0 +1,13 @@
+# projects/flink/config.yml
+project:
+  name: flink
+
+# 上游 apache/flink 只发 tag 不发 GitHub Releases，用脚本检测：
+# release-X.Y.Z 形态 tag 取最新（版本号 = tag 原样，与既有 release 标签一致）
+version_source:
+  type: script
+  script: get_versions.sh
+
+# 标题与旧舰队历史 release 风格一致
+release:
+  title: "Release {version}"

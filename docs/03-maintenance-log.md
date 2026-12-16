@@ -214,6 +214,30 @@
      loong64 native binding 替换 UI 依赖；构建镜像 node v26.5.0
      （unofficial-builds）+ corepack + golang:1.27（Go 要求漂移教训）。
 
+## 2026-12-16 第三批迁移：flink / neo4j（Maven 系）
+
+- 迁入 projects/{flink,neo4j}，本地 `build.py --test` 实构建通过
+  （flink release-2.3.1 → flink-2.3.1-bin-scala_2.12.tgz 640MB；
+  neo4j 5.26.35 → neo4j-community-5.26.35-SNAPSHOT-unix.tar.gz 119MB）。
+  薄 workflow 2 个（cron 按窗口散列：flink 北京 23:31、neo4j 北京 05:46）。
+  旧仓库终态同款处理（停 CI → 改名 → 备份 → 删除 → 载体 + 初始 README）。
+- 版本检测：两者上游只发 tag 不发 GitHub Releases → get_versions.sh
+  （git ls-remote 过滤取最新）；flink tag=release-X.Y.Z 原样、neo4j 裸版本。
+- 项目要点：
+  1. **flink**：patches/patch.sh 照搬（loongarch64 maven profile 注入
+     loongnix 仓库、log4j/reload4j 排除、web-dashboard 本地 npm profile、
+     1.19.2–2.1.2 rollup 换 wasm-node）；构建改 `mvn` 直跑（绕过 mvnw
+     发行包下载 SHA 校验失败点）——**flink enforcer 精确要求 Maven
+     [3.8.6,3.8.6]**，镜像预装 3.8.6 锁死（3.9.16 会被拒）；下载加固：
+     central 走 aliyun 镜像（直连 central 的下载损坏 `Tag mismatch!` 为
+     已知失败点，第二轮在 flink-yarn 的 aws-java-sdk-bundle 处复现）、
+     wagon 重试 5 次、`.m2` 持久化到挂载目录。
+  2. **neo4j**：patches/patch.sh 照搬（os-maven-plugin 1.7.1、
+     UnsafeUtil/create_native_image loongarch64 识别）；修旧失败点
+     Too many open files：process_version.sh 开头 `ulimit -n 65535`
+     （进程级尽力提升，机器环境仍由机器统一提供）；Dockerfile 修正
+     `tar -C opt/maven` 缺斜杠笔误。
+
 ## 2026-12-15 载体仓库初始化：14 个空白仓库补初始 README
 
 - 现象：向无任何提交的空仓库发 release 会报错（release/tag 需要仓库已有
