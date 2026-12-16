@@ -1,0 +1,18 @@
+FROM lcr.loongnix.cn/library/rust:1.98.0-forky-slim
+
+RUN apt update \
+    && apt-get install -y --no-install-recommends \
+    git \
+    ca-certificates \
+    clang \
+    llvm-dev \
+    musl-tools \
+    && rm -rf /var/lib/apt/lists/*
+
+# 单镜像双 libc（gnu + musl）：旧舰队 gnu/musl 两个 Dockerfile 合并而来
+# （musl 版旧用 alpine + clang22，bindgen 依赖 libclang；musl 交叉编译用
+# musl-gcc，与 tailwindcss/rabbitmqadmin-ng 同模式）。
+# 上游 rust-toolchain.toml 若锁定工具链，target std 由 process_version.sh
+# 在源码树内按锁定工具链安装，此处不装
+
+CMD ["/bin/bash"]

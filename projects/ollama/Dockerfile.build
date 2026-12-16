@@ -1,0 +1,16 @@
+FROM lcr.loongnix.cn/openanolis/anolisos:23.1
+
+# AnolisOS 23 的 kernel-6 源已失效（repomd 404），yum 全程禁用
+RUN yum update -y --disablerepo=kernel-6 \
+    && yum install -y --disablerepo=kernel-6 \
+       tar make cmake git gcc gcc-c++ golang libstdc++-static glibc-static zstd \
+    && yum clean all
+
+ENV LDFLAGS=-s
+# GOSUMDB 用国内镜像（Anolis 自带 go env 的 GOSUMDB 配置会导致工具链
+# 下载报 missing GOSUMDB）
+RUN go env -w GOPROXY=https://goproxy.cn,direct \
+    && go env -w GOSUMDB=sum.golang.google.cn \
+    && go env -w GOTOOLCHAIN=auto
+
+CMD ["/bin/bash"]

@@ -1,0 +1,13 @@
+# projects/swc/config.yml
+project:
+  name: swc
+
+# 上游 tag 带 v 前缀（v1.16.22，另有 nightly tag 同为正式 release 形态），
+# 版本号 = tag 原样，与既有 release 标签一致
+version_source:
+  type: github_releases
+  repository: "swc-project/swc"
+
+# 标题与旧舰队历史 release 风格一致
+release:
+  title: "Release {version}"

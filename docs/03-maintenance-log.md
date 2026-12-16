@@ -188,6 +188,32 @@
   旧舰队未迁移仓库；automation CI 发布目标为 11 个载体仓库（config 默认
   release.repo）。
 
+## 2026-12-15 第二批迁移：swc / ollama / pyroscope
+
+- 迁入 projects/{swc,ollama,pyroscope}，全部本地 `build.py --test` 实构建
+  通过（swc v1.16.31 双 libc .so、ollama v0.40.22 tar.zst、pyroscope v2.5.1
+  双二进制），版本闭环与既有 release 标签一致（tag 原样 + title override）。
+  薄 workflow 3 个（cron 10/25/40 10 * * *）。
+- 旧仓库终态处理：停 CI → 改名 -archive → 本地克隆备份（ollama 复用现有
+  克隆并改 remote，swc/pyroscope 新克隆）→ 删除远端 → 新建同名载体仓库。
+- 项目要点：
+  1. **swc**：tailwindcss 同构（gnu/musl 双 libc 合并单镜像，musl-gcc 交叉、
+     -crt-static、源码树内 rustup target add）；v1.15 起 binding crate 移到
+     仓库根（旧舰队按版本数值分支，照搬）。
+  2. **ollama**：**v0.40 上游大重构**，旧 patches/loongarch64.patch 三点全部
+     过时废弃（GGML_CPU_ALL_VARIANTS 移入 llama.cpp、quants.c 消失、
+     env.sh 仅上游 docker 用）；新流程 = `cmake -S llama/server --preset cpu
+     -DGGML_CPU_ALL_VARIANTS=OFF`（llama.cpp 多变体不支持 loongarch64，
+     configure 直接报错——旧补丁同一问题的现代版）+ `go build -buildmode=
+     pie` + tar zstd bin/lib。构建镜像修复链：yum `--disablerepo=kernel-6`
+     （同 csi-driver-nfs）、`GOTOOLCHAIN=auto`（go.mod 要求漂移，v0.40.22
+     要 ≥1.26.11）、`GOSUMDB=sum.golang.google.cn`（Anolis go env 配置致
+     工具链下载报 missing GOSUMDB）。
+  3. **pyroscope**：yarn UI + `make go/bin` 双二进制；patches/patch.sh 按
+     yarn.lock 版本从 loongarch64-releases/{rolldown,lightningcss} 下载
+     loong64 native binding 替换 UI 依赖；构建镜像 node v26.5.0
+     （unofficial-builds）+ corepack + golang:1.27（Go 要求漂移教训）。
+
 ## 2026-12-15 载体仓库初始化：14 个空白仓库补初始 README
 
 - 现象：向无任何提交的空仓库发 release 会报错（release/tag 需要仓库已有
