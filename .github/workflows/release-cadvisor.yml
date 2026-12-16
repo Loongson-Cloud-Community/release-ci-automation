@@ -2,7 +2,7 @@ name: "Release/projects/cadvisor"
 
 on:
   schedule:
-    - cron: '25 7 * * *'
+    - cron: '38 19 * * *'
   workflow_dispatch:
     inputs:
       version:

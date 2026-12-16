@@ -2,7 +2,7 @@ name: "Release/projects/local-path-provisioner"
 
 on:
   schedule:
-    - cron: '40 9 * * *'
+    - cron: '59 19 * * *'
   workflow_dispatch:
     inputs:
       version:

@@ -2,7 +2,7 @@ name: "Release/projects/swc"
 
 on:
   schedule:
-    - cron: '10 10 * * *'
+    - cron: '25 18 * * *'
   workflow_dispatch:
     inputs:
       version:

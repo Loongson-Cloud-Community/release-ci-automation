@@ -160,6 +160,10 @@ build.py projects/{p}
 7. **workflow 不写项目逻辑**：薄封装只有 cron/dispatch 与 `project:` 参数，
    逻辑全部收敛在 tools/build.py，防止笔误在多 workflow 间扩散。
 8. **--test 与 --release 互斥**；只有 `--release` 会创建 release。
+9. **定时触发窗口**：所有 workflow 的 cron 必须落在北京时间 22:00–06:00
+   （GitHub cron 为 UTC，即 14:00–22:00 时段）。新增/修改定时一律遵守；
+   窗口内时间不做统一排程，按项目名散列随机分布即可（预期后续会有
+   上百条流水线，散列天然均匀、无需人工错峰）。
 
 ## CI 结构
 

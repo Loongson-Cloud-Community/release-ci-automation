@@ -2,7 +2,7 @@ name: "Release/projects/trivy"
 
 on:
   schedule:
-    - cron: '55 7 * * *'
+    - cron: '12 15 * * *'
   workflow_dispatch:
     inputs:
       version:

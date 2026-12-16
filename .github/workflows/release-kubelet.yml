@@ -2,7 +2,7 @@ name: "Release/projects/kubelet"
 
 on:
   schedule:
-    - cron: '25 9 * * *'
+    - cron: '40 16 * * *'
   workflow_dispatch:
     inputs:
       version:

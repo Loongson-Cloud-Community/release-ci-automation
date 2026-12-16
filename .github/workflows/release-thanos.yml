@@ -2,7 +2,7 @@ name: "Release/projects/thanos"
 
 on:
   schedule:
-    - cron: '10 8 * * *'
+    - cron: '01 21 * * *'
   workflow_dispatch:
     inputs:
       version:

@@ -2,7 +2,7 @@ name: "Release/projects/minijinja"
 
 on:
   schedule:
-    - cron: '10 7 * * *'
+    - cron: '37 20 * * *'
   workflow_dispatch:
     inputs:
       version:

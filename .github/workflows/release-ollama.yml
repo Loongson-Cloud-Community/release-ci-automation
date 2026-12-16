@@ -2,7 +2,7 @@ name: "Release/projects/ollama"
 
 on:
   schedule:
-    - cron: '25 10 * * *'
+    - cron: '30 18 * * *'
   workflow_dispatch:
     inputs:
       version:

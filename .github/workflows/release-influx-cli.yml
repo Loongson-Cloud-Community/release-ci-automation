@@ -2,7 +2,7 @@ name: "Release/projects/influx-cli"
 
 on:
   schedule:
-    - cron: '25 8 * * *'
+    - cron: '48 16 * * *'
   workflow_dispatch:
     inputs:
       version:

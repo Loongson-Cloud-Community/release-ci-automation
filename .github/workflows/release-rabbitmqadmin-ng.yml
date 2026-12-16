@@ -2,7 +2,7 @@ name: "Release/projects/rabbitmqadmin-ng"
 
 on:
   schedule:
-    - cron: '40 8 * * *'
+    - cron: '55 15 * * *'
   workflow_dispatch:
     inputs:
       version:

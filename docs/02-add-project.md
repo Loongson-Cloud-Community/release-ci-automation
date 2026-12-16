@@ -24,7 +24,9 @@
    ```
 
 3. 建薄封装 `.github/workflows/release-{project}.yml`（照抄 ci-test 的，
-   改 name / cron / project 参数；不需要定时就去掉 schedule）。
+   改 name / cron / project 参数；cron 必须落在北京时间 22:00–06:00
+   （= UTC 14:00–22:00），见 docs/01「关键约束」第 9 条；不需要定时就
+   去掉 schedule）。
 
 4. 确认目标 release 仓库存在（默认 `loongarch64-releases/{project}`），
    不存在则创建（空仓库即可，仅作 release 载体）。
