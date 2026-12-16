@@ -238,6 +238,33 @@
      （进程级尽力提升，机器环境仍由机器统一提供）；Dockerfile 修正
      `tar -C opt/maven` 缺斜杠笔误。
 
+## 2026-12-16 第四批迁移：logstash / kibana（重打包）+ elasticsearch（暂停发布）
+
+- logstash / kibana 迁入并 `--test` 通过（logstash 9.6.0 →
+  logstash-9.6.0-linux-loongarch64.tar.gz 487MB；kibana 9.6.0 →
+  kibana-9.6.0-linux-loongarch64.tar.gz 421MB）。两者均为**重打包**（官方
+  x86_64 发行包换 loong64 JDK/jruby（logstash）、loong64 node/re2.node
+  （kibana）），非源码构建。载体 + 初始 README + 薄 workflow 已建
+  （cron 窗口散列：北京 02:49 / 01:01）。旧仓库终态同款处理。
+- elasticsearch：文件迁入、流水线用 v9.5.6 实测全通（gradle 全量构建
+  933MB 产物，含 ml-cpp 组件注入），**但暂停发布**：自动版本 v9.6.0 需
+  `ml-cpp-9.6.0-{deps,nodeps}.zip`，ml-cpp 构建止步 v9.5.6（败因
+  sandboxed-api 依赖 libffi 的 CMake 在 loongarch64 失败，架构强相关缺
+  资源，按用户指令暂停）。暂不建载体/workflow，旧仓库
+  loongarch64-releases/elasticsearch 保留未动；ml-cpp 补齐后建载体+workflow
+  即启用（步骤见 AGENTS.md）。
+- 修复/适配记录：
+  1. **logstash**：旧败点是版本 null 流入下载 URL（logstash-null-… 404），
+     新流水线版本检测带校验结构性消除；patch.sh 照搬（按版本区间换
+     openEuler loong64 JDK、旧版本 jruby 统一换 9.3.10.0）。
+  2. **kibana**：node 版本声明位置迁移（.node-version → v9.6 的 .nvmrc /
+     package.json engines.node），三级兼容读取；Dockerfile 清除 CUDA/JETPACK
+     模板残留并补齐 git；先漏 /build 目录创建与 git 包，逐轮修复。
+  3. **elasticsearch**：patches 五件套照搬（loongnix maven、
+     linux-loongarch64-tar 发行版注入、bundled JDK 用镜像 loongson JDK
+     21/23/25/26 + openjdk-27、ML 组件取 loongarch64-releases/ml-cpp 同版本
+     包）；wget 全线加 `--tries=5 --timeout=60 --retry-connrefused`。
+
 ## 2026-12-15 载体仓库初始化：14 个空白仓库补初始 README
 
 - 现象：向无任何提交的空仓库发 release 会报错（release/tag 需要仓库已有

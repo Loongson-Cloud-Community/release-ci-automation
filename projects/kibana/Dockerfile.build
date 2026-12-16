@@ -1,0 +1,9 @@
+FROM lcr.loongnix.cn/library/debian:forky-slim
+
+# 重打包只需下载/解包工具（旧仓库此文件是 CUDA/JETPACK 模板残留，已清理）
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+    ca-certificates git wget tar gzip findutils sed \
+    && rm -rf /var/lib/apt/lists/*
+
+CMD ["/bin/bash"]

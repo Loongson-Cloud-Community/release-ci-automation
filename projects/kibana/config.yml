@@ -1,0 +1,13 @@
+# projects/kibana/config.yml
+project:
+  name: kibana
+
+# 上游 tag 带 v 前缀（v9.6.0），既有 release 标签为裸版本（9.6.0），提取之
+version_source:
+  type: github_releases
+  repository: "elastic/kibana"
+  tag_regex: "^v(.+)$"
+
+# 标题与旧舰队历史 release 风格一致
+release:
+  title: "Release {version}"
