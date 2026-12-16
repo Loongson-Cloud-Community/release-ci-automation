@@ -1,0 +1,21 @@
+FROM lcr.loongnix.cn/library/golang:1.27
+
+# GOTOOLCHAIN=auto：上游 go.mod 的 Go 版本要求会漂移（v1.38.0 要 ≥1.27.5）。
+# 注意 LCR golang 镜像自带 ENV GOTOOLCHAIN=local 会压过 go env -w 配置，
+# 必须 ENV 级覆盖
+ENV GOTOOLCHAIN=auto
+
+RUN apt-get update && apt-get install -y \
+    bash \
+    sed \
+    wget \
+    git \
+    coreutils \
+    gcc \
+    libc6-dev \
+    libseccomp-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+
+CMD ["/bin/bash"]

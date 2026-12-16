@@ -1,0 +1,12 @@
+# projects/dasel/config.yml
+project:
+  name: dasel
+
+# 版本号 = 上游 tag 原样，与既有 release 标签一致
+version_source:
+  type: github_releases
+  repository: "TomWright/dasel"
+
+# 标题与旧舰队历史 release 风格一致
+release:
+  title: "Release {version}"

@@ -1,0 +1,9 @@
+FROM lcr.loongnix.cn/library/golang:1.26-alpine
+
+# GOTOOLCHAIN=auto：防御 Go 版本漂移（LCR golang 镜像自带 ENV
+# GOTOOLCHAIN=local 会压过 go env -w，须 ENV 级覆盖；cri-tools 教训）
+ENV GOTOOLCHAIN=auto
+
+RUN apk add --no-cache git bash
+
+CMD ["/bin/bash"]

@@ -297,6 +297,30 @@
      `docker build -f Dockerfile.build`）；容器 CMD 直接执行
      process_version.sh 需执行位——全部脚本已统一 chmod +x（git 记录）。
 
+## 2026-12-16 第六批迁移：12 个旧布局收编（全通过）
+
+- 迁入 projects/{coredns,etcd,cri-tools,jq,dasel,gox,redis_exporter,
+  libpathrs,dify-sandbox,dapr,podman-compose,cve-bin-tool}，全部 `--test`
+  实构建通过。旧标准布局（scripts/build.sh）机械收编：目录定义块改写
+  （DISTS=/workspace/dists、SRCS=/build/srcs、PATCHES=/workspace/patches）、
+  丢 release.txt/chown（manifest.json 替代），prepare/build/post_build
+  逐字保留。旧仓库终态 ×12 同款处理；薄 workflow 12 个（cron 窗口散列）。
+- 版本链：10 个 tag 原样（etcd/cri-tools 带 v、jq- 前缀含 rc、gox 上游为
+  oliver006/gox fork）、coredns tag_regex 去 v、cve-bin-tool 特殊——
+  **日期滚动构建**（版本 = 构建当日 YYYYMMDD，源码取 main 分支 HEAD，
+  每日 cron 自然产生新版本）。
+- 修复记录：
+  1. **GOTOOLCHAIN=ENV 级覆盖**（cri-tools）：go.mod 漂移到 ≥1.27.5，而
+     **LCR golang 镜像自带 `ENV GOTOOLCHAIN=local` 会压过 `go env -w`
+     配置**——必须 ENV GOTOOLCHAIN=auto。本批 7 个 golang 系镜像全部
+     防御性加注（含 dify-sandbox 升 1.27 修 cadvisor 同款
+     `unknown relocation type 110`）。
+  2. **跨项目资产依赖**（redis_exporter）：其 Makefile 补丁从
+     loongarch64-releases/gox 拉 gox 二进制——同名载体重建后 URL 复活，
+     但需**先发布 gox 再构建 redis_exporter**（依赖序）。与 promu 教训
+     对照：引用固定旧版本资产（node_exporter→promu 0.18.1）无法复活，
+     引用当前版本资产（redis_exporter→gox v1.1.0）随载体重建自愈。
+
 ## 2026-12-15 载体仓库初始化：14 个空白仓库补初始 README
 
 - 现象：向无任何提交的空仓库发 release 会报错（release/tag 需要仓库已有

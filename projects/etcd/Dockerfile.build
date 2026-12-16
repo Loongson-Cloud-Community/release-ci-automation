@@ -1,0 +1,20 @@
+FROM  lcr.loongnix.cn/library/golang:1.26.2
+
+ARG DEPENDENCIES="\
+    dpkg-dev \
+    git \
+    make \
+    pkg-config\
+    libseccomp-dev \
+    gcc"
+
+# GOTOOLCHAIN=auto：防御 Go 版本漂移（LCR golang 镜像自带 ENV
+# GOTOOLCHAIN=local 会压过 go env -w，须 ENV 级覆盖；cri-tools 教训）
+ENV GOTOOLCHAIN=auto
+
+RUN apt-get update && apt-get install -y \
+    ca-certificates ${DEPENDENCIES}
+
+WORKDIR /workspace
+
+CMD ["/bin/bash"]

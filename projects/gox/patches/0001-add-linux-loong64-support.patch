@@ -1,0 +1,24 @@
+diff --git a/platform.go b/platform.go
+index dcf14fe..14df850 100644
+--- a/platform.go
++++ b/platform.go
+@@ -121,6 +121,10 @@ var (
+ 	PlatformsLatest = append(Platforms_1_12, []Platform{
+ 		{"illumos", "amd64", true},
+ 	}...)
++
++	Platforms_1_19 = append(PlatformsLatest, []Platform{
++		{"linux", "loong64", true},
++	}...)
+ )
+ 
+ func removeOsArch(platforms, platformsToRemove []Platform) []Platform {
+@@ -169,6 +173,8 @@ func SupportedPlatforms(v string) []Platform {
+ 		{">= 1.8, < 1.9", Platforms_1_8},
+ 		{">= 1.9, < 1.10", Platforms_1_9},
+ 		{">=1.10, < 1.11", Platforms_1_10},
++		{">=1.11, < 1.19", PlatformsLatest},
++		{">=1.19", Platforms_1_19},
+ 	}
+ 
+ 	for _, p := range platforms {
