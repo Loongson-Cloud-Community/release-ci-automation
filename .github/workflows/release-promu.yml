@@ -1,0 +1,19 @@
+name: "Release/projects/promu"
+
+on:
+  schedule:
+    - cron: '10 17 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '指定版本号（留空=自动检测）'
+        required: false
+        type: string
+
+jobs:
+  release:
+    uses: ./.github/workflows/build-release.yml
+    with:
+      project: projects/promu
+      version: ${{ inputs.version || '' }}
+    secrets: inherit

@@ -1,0 +1,13 @@
+# projects/node_exporter/config.yml
+project:
+  name: node_exporter
+
+# 上游 GitHub Releases 取最新，去 v 前缀与旧 release 标签一致
+version_source:
+  type: github_releases
+  repository: "prometheus/node_exporter"
+  tag_regex: "^v(.+)$"
+
+# 标题与旧舰队历史 release 风格一致
+release:
+  title: "Release {version}"

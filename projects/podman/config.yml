@@ -1,0 +1,13 @@
+# projects/podman/config.yml
+project:
+  name: podman
+
+# 上游 GitHub Releases 取最新，去 v 前缀与旧 release 标签一致
+version_source:
+  type: github_releases
+  repository: "podman-container-tools/podman"
+  tag_regex: "^v(.+)$"
+
+# 标题与旧舰队历史 release 风格一致
+release:
+  title: "Release {version}"

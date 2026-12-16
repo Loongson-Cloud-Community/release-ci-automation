@@ -265,6 +265,38 @@
      21/23/25/26 + openjdk-27、ML 组件取 loongarch64-releases/ml-cpp 同版本
      包）；wget 全线加 `--tries=5 --timeout=60 --retry-connrefused`。
 
+## 2026-12-16 第五批迁移：17 个「新布局」收编（全通过）
+
+- 迁入 projects/{prometheus,node_exporter,pushgateway,promu,protobuf,
+  mysqld_exporter,elasticsearch_exporter,cni-plugins,runc,podman,busybox,
+  ninja,cmake,kind,klipper-lb,gh,gosu}，全部 `--test` 实构建通过。
+  旧舰队这批是「新布局」（根目录 process_version.sh 自包含 + Dockerfile +
+  build_on_host.sh，契约 `$1=版本`、`/workspace/dists`），直接收编，唯一
+  契约改动：产物目录 `dists/{proj}-{version}` → `dists/{version}`（一行
+  sed）。旧仓库终态 ×17 同款处理（备份→删除→载体 + 初始 README）；
+  薄 workflow 17 个（cron 窗口散列）。
+- 版本检测两型：12 个 github_releases + tag_regex `^v(.+)$`（gosu 上游
+  tag 裸版本不加 regex）；5 个 get_versions.sh（busybox 走
+  vda-linux/busybox_mirror 的 tag，`1_38_0` 下划线形态；ninja/cmake/kind/
+  klipper-lb 照搬旧 versions.sh 语义：releases + sort -rV + 去 v，
+  klipper-lb 另排除 0.4.15）。
+- 多版本批量（versions.sh/batch_build.sh，7 个）保留为手动工具，流水线
+  单版本化（cron 建最新 + dispatch 指定）。
+- 修复记录：
+  1. **promu 预装**（prometheus/node_exporter/pushgateway/mysqld_exporter/
+     elasticsearch_exporter 5 个）：prometheus 系 Makefile bootstrap 从
+     GitHub 拉 promu 发行包，loong64 资产缺失/旧载体资产已删时表现为
+     `gzip: stdin: not in gzip format`；镜像 `go install
+     github.com/prometheus/promu@v0.21.0` 预装到 /root/go/bin/promu 规避。
+     **教训：node_exporter 的 Dockerfile 原引用 loongarch64-releases/promu
+     旧载体 0.18.1 release 资产——旧仓库删除时 release 资产一并丢失
+ （git 克隆备份不含 release assets），跨项目资产依赖需改为自包含。**
+  2. **klipper-lb 非标准构建形态**：构建自身以 docker 进行（Makefile
+     `ci` = docker build，产物 docker save 镜像 tar），走 build.entry
+     覆写（同 docker 项目模式）+ build_on_host.sh（BASH_SOURCE 自包含化、
+     `docker build -f Dockerfile.build`）；容器 CMD 直接执行
+     process_version.sh 需执行位——全部脚本已统一 chmod +x（git 记录）。
+
 ## 2026-12-15 载体仓库初始化：14 个空白仓库补初始 README
 
 - 现象：向无任何提交的空仓库发 release 会报错（release/tag 需要仓库已有

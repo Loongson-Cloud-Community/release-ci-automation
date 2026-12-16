@@ -1,0 +1,17 @@
+# projects/klipper-lb/config.yml
+project:
+  name: klipper-lb
+
+# 上游版本用脚本检测（与旧舰队 versions.sh 同语义，stdout 纯数据）
+version_source:
+  type: script
+  script: get_versions.sh
+
+# 标题与旧舰队历史 release 风格一致
+release:
+  title: "Release {version}"
+
+# 非标准构建形态（同 docker 项目模式）：构建自身以 docker 进行（docker
+# build + docker save 产镜像 tar），走宿主机 entry 覆写
+build:
+  entry: build_on_host.sh

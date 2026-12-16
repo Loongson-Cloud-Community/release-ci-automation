@@ -1,0 +1,12 @@
+# projects/gosu/config.yml
+project:
+  name: gosu
+
+# 上游 GitHub Releases 取最新（上游 tag 裸版本，原样）
+version_source:
+  type: github_releases
+  repository: "tianon/gosu"
+
+# 标题与旧舰队历史 release 风格一致
+release:
+  title: "Release {version}"

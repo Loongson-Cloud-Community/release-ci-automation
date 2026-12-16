@@ -1,0 +1,20 @@
+FROM lcr.loongnix.cn/library/debian:unstable
+
+RUN apt update && apt install -y git \
+    golang \
+    make \
+    libseccomp-dev \
+    wget \
+    build-essential
+    
+
+ENV NODE_EXPORTER_VERSION=''
+
+CMD ["sh", "-c","/workspace/process_version.sh $NODE_EXPORTER_VERSION"]
+
+# 预装 promu（修复记录 2026-12-16）：原从 loongarch64-releases/promu 旧载体
+# 下载 0.18.1 资产（已随旧仓库删除而失效）；改为 go install 自包含预装到
+# /root/go/bin/promu，满足 Makefile 的存在性检查即跳过 bootstrap 下载
+ENV GOPROXY=https://goproxy.cn,direct
+RUN go install github.com/prometheus/promu@v0.21.0 \
+    && ln -sf /root/go/bin/promu /usr/bin/promu

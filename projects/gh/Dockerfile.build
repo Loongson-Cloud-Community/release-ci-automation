@@ -1,0 +1,16 @@
+FROM lcr.loongnix.cn/library/debian:unstable
+
+RUN apt update && apt install -y git \
+    golang \
+    make \
+    libseccomp-dev \
+    wget
+
+RUN wget 'https://github.com/goreleaser/goreleaser/releases/download/v2.17.0/goreleaser_2.17.0_loong64.deb' && \
+    dpkg -i 'goreleaser_2.17.0_loong64.deb' 
+
+    
+
+ENV GH_VERSION=''
+
+CMD ["sh", "-c","/workspace/process_version.sh $GH_VERSION"]

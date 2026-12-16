@@ -1,0 +1,26 @@
+FROM lcr.loongnix.cn/library/debian:unstable
+
+RUN apt update && apt install -y git \
+    golang \
+    make \
+    libseccomp-dev \
+    wget \
+    build-essential \
+    curl \
+    nodejs \
+    npm
+
+RUN npm install -g pnpm@11.27.1
+
+ENV PROMETHEUS_VERSION=''
+
+CMD ["sh", "-c","/workspace/process_version.sh $PROMETHEUS_VERSION"]
+
+
+# 预装 promu（修复记录 2026-12-16）：prometheus 系 Makefile.bootstrap 会从
+# GitHub 拉 promu 发行包，loong64 资产缺失/不可达时表现为
+# "gzip: stdin: not in gzip format"；预装到 /root/go/bin/promu 满足 make
+# 的存在性检查即跳过下载（go install 默认 GOPATH=/root/go）
+ENV GOPROXY=https://goproxy.cn,direct
+RUN go install github.com/prometheus/promu@v0.21.0 \
+    && ln -sf /root/go/bin/promu /usr/bin/promu

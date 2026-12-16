@@ -1,0 +1,12 @@
+# projects/kind/config.yml
+project:
+  name: kind
+
+# 上游版本用脚本检测（与旧舰队 versions.sh 同语义，stdout 纯数据）
+version_source:
+  type: script
+  script: get_versions.sh
+
+# 标题与旧舰队历史 release 风格一致
+release:
+  title: "Release {version}"
