@@ -1,0 +1,24 @@
+FROM lcr.loongnix.cn/library/debian:unstable-slim
+
+RUN apt update \
+    && apt-get install -y --no-install-recommends \
+               build-essential \
+               clang \
+               lld \
+               pkg-config \
+               libssl-dev \
+               protobuf-compiler \
+               libprotobuf-dev \
+               zstd \
+               libz-dev \
+               patchelf \
+               binutils \
+               ca-certificates \
+               curl \
+               git \
+    && rm -rf /var/lib/{apt,dpkg,cache,log}
+
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+ENV PATH="/root/.cargo/bin:${PATH}"
+
+CMD ["/bin/bash"]

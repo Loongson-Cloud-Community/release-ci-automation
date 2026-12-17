@@ -1,0 +1,12 @@
+FROM lcr.loongnix.cn/library/rust:1.97.0-forky-slim
+
+RUN apt update \
+    && apt-get install -y --no-install-recommends \
+    git \
+    ca-certificates \
+    clang \
+    llvm-dev \
+    musl-tools \
+    && rm -rf /var/lib/apt/lists/*
+
+CMD ["/bin/bash"]

@@ -1,0 +1,11 @@
+# projects/lightningcss/config.yml
+project:
+  name: lightningcss
+
+# 版本号 = 上游 tag 原样（v1.33.0），与既有 release 标签一致
+version_source:
+  type: github_releases
+  repository: "parcel-bundler/lightningcss"
+
+release:
+  title: "Release {version}"

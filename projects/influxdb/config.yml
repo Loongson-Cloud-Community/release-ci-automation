@@ -1,0 +1,17 @@
+# projects/influxdb/config.yml
+project:
+  name: influxdb
+
+# 版本号 = 上游 tag 原样（v3.12.3），与既有 release 标签一致
+version_source:
+  type: github_releases
+  repository: "influxdata/influxdb"
+
+release:
+  title: "Release {version}"
+
+# 非标准构建形态（build.entry 覆写）：构建环境随大版本切换
+# （1.x/2.x = golang:alpine，3.x = debian + Rust），由 build_in_docker.sh
+# 按 MAJOR_VER 选择 Dockerfile-influxdb1n2 / Dockerfile-influxdb3
+build:
+  entry: scripts/build_in_docker.sh

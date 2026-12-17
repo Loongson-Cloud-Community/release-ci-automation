@@ -321,6 +321,37 @@
      对照：引用固定旧版本资产（node_exporter→promu 0.18.1）无法复活，
      引用当前版本资产（redis_exporter→gox v1.1.0）随载体重建自愈。
 
+## 2026-12-17 第七批迁移：11 个（JS/Rust/Java/Erlang/重型，全通过）
+
+- 迁入 projects/{rolldown,lightningcss,nx,liquibase-package-manager,jruby,
+  nacos,influxdb,emqx,bazel,kapacitor,mariadb}，全部 `--test` 实构建通过。
+  旧布局机械收编 + 特例：lightningcss 双 libc 合并单镜像（swc 同构）、
+  influxdb 构建环境随大版本切换走 build.entry 覆写。旧仓库终态 ×11 同款；
+  薄 workflow 11 个（cron 窗口散列）。
+- 修复记录（本轮踩坑密集）：
+  1. **jruby**：jruby-dist 的 unpack-ri-docs 用 ant `<ftp>` 拉 osuosl 的
+     ruby ri 文档 deb，FTP 网络不可达——patch.sh 换 deb.debian.org HTTPS
+     `<get>`（同一 deb，文档保真）。
+  2. **mariadb**：build.sh 期望裸版本（内部拼 mariadb- 前缀 tag），契约传
+     tag 原样会双拼（mariadb-mariadb-）——改为两种形态兼容。
+  3. **emqx**：EL_VERSION 原由旧 workflow 第二参数传入（契约只传 $1），
+     默认 28；Hex 直连偶发 key_list_unavailable（upyun 镜像 freshness
+     过期不可用）——mix-deps-get 加 3 次重试。
+  4. **influxdb**（问题最多的项目）：
+     - 上游 fetch-python-standalone.bash 按相对路径设计（${tmp}/$1），
+       绝对路径调用产物留在临时目录——patch.sh 直接实现下载/展开/pyo3
+       配置生成，绕过上游脚本；
+     - **镜像只有 curl 没 wget**（`wget: command not found`），且 patch.sh
+       无 set -e 导致错误静默级联——换 curl + 全脚本严格模式；
+     - pyo3 最终链接 `cannot find -lpython3.13`：stripped 包自带
+       libpython3.13.so，根因是解包失败（上一条）；ln 兜底加空目标防护；
+     - cargo git 依赖 SSL 瞬断（bad record mac）——
+       `CARGO_NET_GIT_FETCH_WITH_CLI=true`（git CLI 抗瞬断）；
+     - entry 模式项目目录持久化：失败残留 srcs/ 挡下次克隆——build.sh
+       clone 前清理（容器内 root 自删，勿在宿主侧 sudo 清理）。
+  5. **patch 工具教训**：replace_all 模糊匹配曾误伤相邻同构块
+     （emqx 的构建步被替换成重复依赖块）——批量替换后必须 diff 复核。
+
 ## 2026-12-15 载体仓库初始化：14 个空白仓库补初始 README
 
 - 现象：向无任何提交的空仓库发 release 会报错（release/tag 需要仓库已有
