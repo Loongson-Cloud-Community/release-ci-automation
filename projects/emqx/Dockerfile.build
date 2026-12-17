@@ -1,6 +1,10 @@
 ARG EL_VERSION=28
 FROM lcr.loongnix.cn/library/erlang:${EL_VERSION}-slim
 
+# Hex 镜像：repo.hex.pm 直连被网络封死（15s 全超时）；upyun 镜像可达但注册表
+# 缓存偶发陈旧（freshness_expired），靠下方重试跨窗口
+ENV HEX_MIRROR=https://hexpm.upyun.com
+
 RUN sed -i "s/debian-ports/debian/" /etc/apt/sources.list.d/debian.sources
 RUN sed -i "s/sid unreleased/unstable/" /etc/apt/sources.list.d/debian.sources
 

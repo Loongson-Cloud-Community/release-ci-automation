@@ -62,10 +62,10 @@ build()
     fi
 
     # 获取依赖（重试：直连 repo.hex.pm 注册表偶发 key_list_unavailable，瞬断类）
-    for _try in 1 2 3; do
+    for _try in 1 2 3 4 5; do
         make "${DEP_GOAL}" && break
-        echo "deps 获取失败（第 ${_try} 次），30s 后重试..."
-        sleep 30
+        echo "deps 获取失败（第 ${_try} 次），120s 后重试..."
+        sleep 120
     done
     # 依赖打补丁
     "${PATCHES}/patch.sh" "${SRCS}/${VERSION}" "${VERSION}"

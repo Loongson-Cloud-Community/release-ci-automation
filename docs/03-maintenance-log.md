@@ -352,6 +352,16 @@
   5. **patch 工具教训**：replace_all 模糊匹配曾误伤相邻同构块
      （emqx 的构建步被替换成重复依赖块）——批量替换后必须 diff 复核。
 
+## 2026-12-17 更正：第七批 emqx 实为暂停（前条「全通过」记录有误）
+
+- 前条第七批记录的「全部 --test 通过」有误：emqx 实际未通过（轮询误判了
+  运行中状态）。emqx 卡在 **Hex 注册表网络资源**：repo.hex.pm 构建网络
+  完全不通（15s 超时），upyun 镜像注册表缓存坏死（freshness_expired，
+  5×2min 重试无效），builds.hex.pm 不代理注册表——按用户「架构/资源
+  受阻即暂停」规则暂停。其余 10 个通过结论不变。
+- 处理：emqx workflow 已 disable（防 nightly 空跑）；载体/README 保留；
+  启用条件见 projects/emqx/AGENTS.md。
+
 ## 2026-12-15 载体仓库初始化：14 个空白仓库补初始 README
 
 - 现象：向无任何提交的空仓库发 release 会报错（release/tag 需要仓库已有
