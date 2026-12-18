@@ -88,7 +88,8 @@ PKG_REF="${COMPOSE_REF}" \
 meta_rpm="$("${ROOT_DIR}/scripts/build-meta-rpm.sh" "${RELEASE_FILE}")"
 
 mapfile -t built_rpms < <(
-    find "${PACKAGING_DIR}/bin/pkg" -type f -name "*.rpm" | sort
+    find "${PACKAGING_DIR}/bin/pkg" -type f -name "*.rpm" \
+        -path "*/${PACKAGE_DISTRO}/*" | sort
 )
 [[ ${#built_rpms[@]} -eq 6 ]] || {
     echo "error: expected 6 component RPMs, found ${#built_rpms[@]}" >&2

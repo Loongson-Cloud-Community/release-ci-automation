@@ -112,6 +112,7 @@ printf 'GO_IMAGE=%q\n' "${GO_IMAGE}"
 printf 'GO_IMAGE_FULL=%q\n' "${GO_IMAGE_FULL}"
 printf 'GO_IMAGE_VARIANT=%q\n' "${GO_IMAGE_VARIANT}"
 printf 'ALPINE_IMAGE=%q\n' "${ALPINE_IMAGE}"
+printf 'RPM_DIST=%q\n' "${RPM_DIST:-}"
 printf 'PKG_RPM_RELEASE=%q\n' "${PKG_RPM_RELEASE}"
 printf 'DOCKER_PLATFORM_NAME=%q\n' "${DOCKER_PLATFORM_NAME}"
 printf '\n'

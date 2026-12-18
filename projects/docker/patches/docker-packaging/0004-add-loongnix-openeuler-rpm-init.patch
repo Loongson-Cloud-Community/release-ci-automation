@@ -1,0 +1,38 @@
+diff --git a/hack/scripts/rpm-init.sh b/hack/scripts/rpm-init.sh
+--- a/hack/scripts/rpm-init.sh
++++ b/hack/scripts/rpm-init.sh
+@@ -83,8 +83,18 @@ case "$pkgrelease" in
+   oraclelinux10)
+     dnfRetry install -y dnf-plugins-core oraclelinux-release-el10 oracle-epel-release-el10
+     dnf config-manager --enable ol10_addons ol10_codeready_builder
+     dnfRetry install -y git rpm-build rpmlint
+     ;;
++  loongnix*)
++    dnfRetry install -y git rpm-build dnf-plugins-core
++    ;;
++  openeuler*)
++    dnfRetry install -y git rpm-build dnf-plugins-core
++    # openEuler images don't define %dist (their own build system injects it);
++    # add the distro tag so RPM releases match the openEuler convention.
++    # Keep in sync with RPM_DIST in platforms/openeuler-24.03.env.
++    echo '%dist .oe2403sp4' > /etc/rpm/macros.dist
++    ;;
+   fedora*)
+     dnfRetry install -y git rpm-build rpmlint dnf-plugins-core
+     ;;
+diff --git a/hack/scripts/verify-rpm-init.sh b/hack/scripts/verify-rpm-init.sh
+--- a/hack/scripts/verify-rpm-init.sh
++++ b/hack/scripts/verify-rpm-init.sh
+@@ -76,6 +76,12 @@ case "$pkgrelease" in
+     dnfRetry distro-sync -y --allowerasing 'rpm*'
+     dnfRetry install -y findutils dnf-plugins-core
+     ;;
++  loongnix*)
++    dnfRetry install -y findutils dnf-plugins-core
++    ;;
++  openeuler*)
++    dnfRetry install -y findutils dnf-plugins-core
++    ;;
+   fedora*)
+     dnfRetry install -y findutils dnf-plugins-core
+     ;;

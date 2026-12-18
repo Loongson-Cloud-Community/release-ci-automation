@@ -1,17 +1,20 @@
 # docker
 
 LoongArch64 上构建 Docker 及相关组件（containerd、CLI、rootless-extras、
-buildx、compose）的 Anolis 23 RPM 包并签名发布。基于上游
-[docker/packaging](https://github.com/docker/packaging)（锁定提交，见
+buildx、compose）的 RPM 包并发布，覆盖三个发行版：**Anolis 23、
+Loongnix Server 23、openEuler 24.03**（dist tag 分别为 `.an23` /
+`.lns23` / `.oe2403sp4`，产物平铺一个 dists 目录靠文件名区分）。
+基于上游 [docker/packaging](https://github.com/docker/packaging)（锁定提交，见
 `upstream.env`）。
 
 ## 与上游的派生关系
 
 - 上游：docker/packaging（`upstream.env` 锁定 commit）、版本解析来源
   docker/docker（tag 形如 `docker-v29.10.1`）、docker/cli（tag `v29.10.1`）
-- 本地调整：`patches/docker-packaging/` 三个补丁（anolis rpm init、
-  loongarch 构建适配、去掉 rhel secret mount）；Dockerfile frontend 换
-  LCR 镜像（`platforms/anolis-23.env`）
+- 本地调整：`patches/docker-packaging/` 四个补丁（anolis rpm init、
+  loongarch 构建适配、去掉 rhel secret mount、0004 新增 loongnix/openeuler
+  rpm-init 分支与 openeuler %dist 注入）；Dockerfile frontend 换
+  LCR 镜像（`platforms/<platform>.env`）
 - 版本检测：github_releases `docker/docker` + tag_regex 提取纯版本号
 
 ## 特殊逻辑（entry 覆盖）
@@ -25,8 +28,24 @@ buildx、compose）的 Anolis 23 RPM 包并签名发布。基于上游
   签名、GPG 公钥等一律不产出不上传），仅上传构建成功的 RPM 包。
   `scripts/sign-release.sh` 保留作为手动工具，CI 流程不再调用；签名密钥
   不再是流水线前置条件
-- 版本锁文件 `releases/anolis-23/docker-<version>.env`：已存在则复用
-  （可复现构建），不存在则 `resolve-release.sh` 自动生成（可事后审阅提交）
+- 版本锁文件 `releases/<platform>/docker-<version>.env`：已存在则复用
+  （可复现构建），不存在则 `resolve-release.sh` 自动生成（可事后审阅提交）；
+  三个平台各自独立锁文件
+
+## 多发行版（三平台循环）
+
+- `process_version.sh` 按平台列表循环构建全部三个发行版：
+  `anolis-23`、`loongnix-server-23`、`openeuler-24.03`（平台配置在
+  `platforms/<name>.env`，bake 的 `_distro-*` target 在
+  `docker-bake.loongarch.hcl`，两者 `DISTRO_IMAGE` 必须一致）
+- 每发行版独立 `build-release.sh` + `verify-release.sh`，RPM 统一平铺到
+  `dists/{version}/`；文件名靠 dist tag 区分不会互撞
+- `build-release.sh` / `build-meta-rpm.sh` 的 RPM 统计按
+  `-path "*/${PACKAGE_DISTRO}/*"` 限定发行版子目录（否则多发行版并存时
+  数量校验误报）
+- openEuler 镜像内 rpm 无 %dist 宏：由 0004 补丁在 rpm-init 注入
+  `.oe2403sp4`，meta 包走 `RPM_DIST`（platform env / 锁文件字段），
+  两处需与 `platforms/openeuler-24.03.env` 的 `RPM_DIST` 保持一致
 
 ## 本地调整（相对迁移快照）
 

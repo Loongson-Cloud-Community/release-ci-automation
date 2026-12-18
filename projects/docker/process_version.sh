@@ -10,8 +10,14 @@
 set -euo pipefail
 
 readonly version="${1:?usage: $0 <docker-version>}"
-# 注意：小写，避免与锁文件 source 进来的 PLATFORM 变量冲突
-readonly platform="anolis-23"
+
+# 要构建的发行版平台（对应 platforms/<name>.env 与 releases/<name>/ 锁文件）。
+# 注意：平台名与循环变量用小写，避免与锁文件 source 进来的 PLATFORM 冲突。
+readonly platforms=(
+    "anolis-23"
+    "loongnix-server-23"
+    "openeuler-24.03"
+)
 
 readonly workspace="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "${workspace}"
@@ -20,33 +26,39 @@ echo "   🏢 Org:   docker"
 echo "   📦 Proj:  docker"
 echo "   🏷️  Ver:   ${version}"
 
-# ── 版本锁文件：已锁定则复用（可复现），否则解析生成 ──────────────
-readonly release_file="${workspace}/releases/${platform}/docker-${version}.env"
-if [[ -f "${release_file}" ]]; then
-    echo "📦 [Resolve] 使用已有锁文件 ${release_file}"
-else
-    echo "📦 [Resolve] 解析 Docker ${version} 组件版本..."
-    mkdir -p "$(dirname "${release_file}")"
-    "${workspace}/scripts/resolve-release.sh" "${version}" "${platform}" > "${release_file}"
-fi
-
-# shellcheck disable=SC1090
-source "${release_file}"
-readonly release_id="docker-${DOCKER_VERSION}-${PACKAGE_DISTRO}-${RPM_ARCH}-r${PKG_RPM_RELEASE}"
-readonly release_dir="${workspace}/out/releases/${release_id}"
-
-# ── 幂等：清理旧产物 ──────────────────────────────────────────────
-rm -rf "${release_dir}" "${workspace}/dists/${version}"
-
-# ── 构建 → 校验（不签名、不生成元数据） ───────────────────────────
-echo "🔨 [Build] 构建 Docker ${DOCKER_VERSION} RPM（${platform}）..."
-"${workspace}/scripts/build-release.sh" "${release_file}"
-"${workspace}/scripts/verify-release.sh" "${release_file}"
-
-# ── 收集产物：仅 RPM 包，平铺到 dists/{version}/ ─────────────────
+# ── 幂等：清理旧产物（循环外执行一次；放循环内会删掉前序发行版已收集的 RPM） ──
 readonly package_root="${workspace}/dists/${version}"
-mkdir -p "${package_root}"
-find "${release_dir}" -type f -name '*.rpm' -exec cp -a {} "${package_root}/" \;
+rm -rf "${package_root}"
+
+for platform in "${platforms[@]}"; do
+    # ── 版本锁文件：已锁定则复用（可复现），否则解析生成 ──────────────
+    release_file="${workspace}/releases/${platform}/docker-${version}.env"
+    if [[ -f "${release_file}" ]]; then
+        echo "📦 [Resolve] 使用已有锁文件 ${release_file}"
+    else
+        echo "📦 [Resolve] 解析 Docker ${version} 组件版本（${platform}）..."
+        mkdir -p "$(dirname "${release_file}")"
+        "${workspace}/scripts/resolve-release.sh" "${version}" "${platform}" > "${release_file}"
+    fi
+
+    # shellcheck disable=SC1090
+    source "${release_file}"
+    release_id="docker-${DOCKER_VERSION}-${PACKAGE_DISTRO}-${RPM_ARCH}-r${PKG_RPM_RELEASE}"
+    release_dir="${workspace}/out/releases/${release_id}"
+
+    # ── 幂等：清理该发行版旧产物 ────────────────────────────────────
+    rm -rf "${release_dir}"
+
+    # ── 构建 → 校验（不签名、不生成元数据） ─────────────────────────
+    echo "🔨 [Build] 构建 Docker ${DOCKER_VERSION} RPM（${platform}）..."
+    "${workspace}/scripts/build-release.sh" "${release_file}"
+    "${workspace}/scripts/verify-release.sh" "${release_file}"
+
+    # ── 收集产物：仅 RPM 包，平铺到 dists/{version}/ ────────────────
+    #    文件名靠 dist tag 区分发行版（.an23 / .lns23 / .oe2403sp4），不会互撞
+    mkdir -p "${package_root}"
+    find "${release_dir}" -type f -name '*.rpm' -exec cp -a {} "${package_root}/" \;
+done
 
 echo "✅ [Build] Artifacts ready in ${package_root}"
 ls -l "${package_root}"

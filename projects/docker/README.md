@@ -1,8 +1,10 @@
 # LoongArch Docker Release Builder
 
 以 Docker 版本为主入口，解析 Docker Engine、CLI、containerd 和 runc 的版本，
-再调用 [docker/packaging](https://github.com/docker/packaging) 构建 Anolis 23
-LoongArch RPM。本仓库只负责构建和签署 RPM，不生成或发布 YUM 仓库。
+再调用 [docker/packaging](https://github.com/docker/packaging) 构建 LoongArch
+RPM，覆盖三个发行版：Anolis 23、Loongnix Server 23、openEuler 24.03
+（产物靠 dist tag `.an23` / `.lns23` / `.oe2403sp4` 区分）。
+本仓库只负责构建和签署 RPM，不生成或发布 YUM 仓库。
 
 ## 快速构建
 
@@ -14,8 +16,8 @@ LoongArch RPM。本仓库只负责构建和签署 RPM，不生成或发布 YUM �
 不需要单独维护 `docker/packaging`。构建脚本会按照 `upstream.env` 中锁定的
 提交，将它拉取到本仓库的 `build/upstream/`，并自动应用本地补丁。
 拉取后还会把官方 Dockerfile 的 `docker/dockerfile:1` 前端替换为 LCR 的
-LoongArch 镜像 `lcr.loongnix.cn/docker/dockerfile:1`，配置位于
-[platforms/anolis-23.env](platforms/anolis-23.env)。
+LoongArch 镜像 `lcr.loongnix.cn/docker/dockerfile:1`，各发行版配置位于
+`platforms/<platform>.env`（anolis-23 / loongnix-server-23 / openeuler-24.03）。
 
 LoongArch 补丁还负责使用完整 Go 镜像引用、LCR Alpine 镜像、关闭不可达的
 Go sumdb，并在当前 BuildKit 不支持 SBOM scanner 时仅保留 provenance。
@@ -63,19 +65,19 @@ RUNC_VERSION
 TINI_VERSION
 ```
 
-并生成一个可直接 `source` 的 `.env` 锁文件。Go 版本和基础镜像位于
-[platforms/anolis-23.env](platforms/anolis-23.env)，由人工维护。
+并生成一个可直接 `source` 的 `.env` 锁文件。Go 版本和基础镜像位于 `platforms/<platform>.env`，由人工维护。
 
 ## 构建内容
 
-`build-release.sh` 顺序调用官方 Bake target：
+`build-release.sh` 顺序调用官方 Bake target（`<distro>` 取本次平台的
+`PACKAGE_DISTRO`：anolis23 / loongnixserver23 / openeuler2403）：
 
 ```text
-pkg-containerd-anolis23
-pkg-docker-engine-anolis23
-pkg-docker-cli-anolis23
-pkg-buildx-anolis23
-pkg-compose-anolis23
+pkg-containerd-<distro>
+pkg-docker-engine-<distro>
+pkg-docker-cli-<distro>
+pkg-buildx-<distro>
+pkg-compose-<distro>
 ```
 
 对应产物包括：
@@ -175,5 +177,5 @@ platforms/                   人工维护的 OS、Go 和基础镜像
 upstream.env                 固定打包仓库和上游地址
 releases/                    生成的版本锁文件
 patches/                     LoongArch 补丁
-docker-bake.loongarch.hcl    Anolis 23 / loong64 Bake override
+docker-bake.loongarch.hcl    LoongArch 三发行版 / loong64 Bake override
 ```

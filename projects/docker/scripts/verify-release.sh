@@ -11,6 +11,8 @@ RELEASE_FILE="$1"
     echo "error: release file not found: ${RELEASE_FILE}" >&2
     exit 1
 }
+# 绝对化（与 build-release.sh 一致）：脚本随后会 cd，相对路径会失效
+RELEASE_FILE="$(cd "$(dirname "${RELEASE_FILE}")" && pwd)/$(basename "${RELEASE_FILE}")"
 
 # shellcheck disable=SC1090
 source "${RELEASE_FILE}"

@@ -1,0 +1,24 @@
+diff --git a/pkg/containerd/verify.Dockerfile b/pkg/containerd/verify.Dockerfile
+--- a/pkg/containerd/verify.Dockerfile
++++ b/pkg/containerd/verify.Dockerfile
+@@ -81,7 +81,7 @@ RUN --mount=from=bin,target=/build <<EOT (set -e...
+   for package in $(find $dir -type f -name 'containerd.io-[0-9]*.rpm'); do
+     (
+       set -x
+       rpm -qilp $package
+-      yum install -y $package
++      dnf install -y $package
+     )
+   done
+diff --git a/pkg/docker-cli/verify.Dockerfile b/pkg/docker-cli/verify.Dockerfile
+--- a/pkg/docker-cli/verify.Dockerfile
++++ b/pkg/docker-cli/verify.Dockerfile
+@@ -79,7 +79,7 @@ RUN --mount=from=bin,target=/build <<EOT (set -e...
+   for package in $(find $dir -type f -name '*.rpm'); do
+     (
+       set -x
+       rpm -qilp $package
+-      yum install -y $package
++      dnf install -y $package
+     )
+   done

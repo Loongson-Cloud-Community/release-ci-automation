@@ -36,8 +36,10 @@ find_rpm() {
     local dir="$1"
     local name="$2"
     local matches=()
+    # 按发行版子目录限定：多发行版并存时（bin/pkg/<pkg>/<distro>/）只统计本次构建的
     mapfile -t matches < <(
-        find "${PKG_ROOT}/${dir}" -type f -name "${name}-[0-9]*.rpm" | sort
+        find "${PKG_ROOT}/${dir}" -type f -name "${name}-[0-9]*.rpm" \
+            -path "*/${PACKAGE_DISTRO}/*" | sort
     )
     [[ ${#matches[@]} -eq 1 ]] || {
         echo "error: expected one ${name} RPM under ${PKG_ROOT}/${dir}, found ${#matches[@]}" >&2
@@ -85,19 +87,24 @@ COMPONENTS
 %{_docdir}/${META_NAME}/components.txt
 
 %changelog
-* $(date '+%a %b %d %Y') LoongArch Docker Release Builder <docker@loongarch.cn> - 1-${PKG_RPM_RELEASE}
+* $(LC_ALL=C date '+%a %b %d %Y') LoongArch Docker Release Builder <docker@loongarch.cn> - 1-${PKG_RPM_RELEASE}
 - Verified Docker ${DOCKER_VERSION} component bundle
 EOF
 
 echo "building meta package ${META_NAME}" >&2
 docker run --rm \
     --platform "linux/${GO_ARCH}" \
+    -e RPM_DIST="${RPM_DIST:-}" \
     -v "${WORK_DIR}:/work" \
     "${DISTRO_IMAGE}" \
     bash -lc '
         set -e
         dnf install -y rpm-build >/dev/null
-        rpmbuild --define "_topdir /work/rpmbuild" -bb "/work/'"${META_NAME}"'.spec"
+        dist_args=()
+        if [ -n "${RPM_DIST}" ]; then
+            dist_args=(--define "dist ${RPM_DIST}")
+        fi
+        rpmbuild --define "_topdir /work/rpmbuild" "${dist_args[@]}" -bb "/work/'"${META_NAME}"'.spec"
     ' >&2
 
 meta_rpm="$(
