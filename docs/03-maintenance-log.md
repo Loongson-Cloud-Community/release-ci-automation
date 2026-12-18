@@ -375,3 +375,32 @@
   ——16 个 -archive 远端已全部删除，链接必然 404（历史仅存
   ~/work/release-ci 本地备份）。docker README 中该行链接现已失效，
   是否修订留待用户决定。
+
+## 2026-12-18 docker 三发行版扩展（loongnix-server:23 / openeuler:24.03）
+
+- 新增 `platforms/{loongnix-server-23,openeuler-24.03}.env`、bake 两个
+  `_distro-*` target、`process_version.sh` 三平台循环；产物 `dists/{version}/`
+  平铺靠 dist tag 区分（`.an23` / `.lns23` / `.oe2403sp4`），meta 包同理。
+- 踩坑 1（补丁幂等）：新补丁若插在 `anolis*` 与 `rockylinux8` 之间，会破坏 0001
+  hunk 的连续上下文（fedora→anolis→rocky 块），prepare-packaging 的
+  reverse-check 幂等检查失效且 forward apply 也失败。插入点必须避开既有补丁的
+  上下文块（0004 改到 `fedora*)` 之前）；新补丁落地后必须验证：全部补丁
+  `git apply --reverse --check` 通过 + prepare-packaging 连跑两遍幂等。
+- 踩坑 2：上游 verify.Dockerfile 用 `yum install` 做安装测试，loongnix-server
+  镜像只有 dnf（anolis/openeuler 带 yum 所以此前未暴露）→ 0005 改
+  `dnf install`；engine/buildx/compose 的 verify 走 `rpm --install` 不受影响，
+  credential-helpers 不在构建清单未动。
+- 踩坑 3：verify-release.sh 未绝对化 RELEASE_FILE，随后 `cd` 进 packaging 目录
+  使相对路径失效——process_version 传绝对路径不触发，README 相对路径示例必踩
+  → 补与 build-release.sh 同款绝对化。
+- 踩坑 4（openEuler %dist）：镜像内 rpm 无 %dist 宏（其自家包 `.oe2403sp4` 由
+  上游构建注入）→ 0004 在 rpm-init 分支写 `/etc/rpm/macros.dist`；meta 包走
+  `RPM_DIST` 字段（platform env → 锁文件 → rpmbuild --define），两处与
+  platforms/openeuler-24.03.env 需保持一致。另：openEuler 容器中文 locale 使
+  meta spec 的 `date '+%a %b %d %Y'` 产出「五 12月 18」，rpm 报 bad date
+  → `LC_ALL=C date`。
+- 踩坑 5：build-release.sh 的 6 包计数与 build-meta-rpm.sh 的 find_rpm 原为
+  全树统计，第二发行版建成后会数量校验误报（12≠6 / found 2）→ 按
+  `-path "*/${PACKAGE_DISTRO}/*"` 限定发行版子目录。
+- 本地 `--test` 21 包（7×3）全通过；旧 29.10.2 release 按 AGENTS 重测流程删除，
+  CI run 50227253789 触发三发行版发布（结果自行跟踪）。
