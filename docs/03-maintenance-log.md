@@ -404,3 +404,18 @@
   `-path "*/${PACKAGE_DISTRO}/*"` 限定发行版子目录。
 - 本地 `--test` 21 包（7×3）全通过；旧 29.10.2 release 按 AGENTS 重测流程删除，
   CI run 50227253789 触发三发行版发布（结果自行跟踪）。
+
+## 2026-12-23 dasel 历史版本批量回填（v3.4.1 → v3.12.1）
+
+- 背景：dasel 旧舰队只留 v3.12.1（自动检测最新）与 v3.4.1（历史试构建），
+  中间 12 个历史版本缺失。上游 v3.4.1..v3.12.1 共 14 个 release（tag 原样）。
+- 做法：流水线 dispatch 单版本，批量 = 循环 `gh workflow run release-dasel.yml
+  --ref main -f version=vX.Y.Z`（按旧→新顺序触发 12 个缺失版本）。已存在的
+  release 由 build.py 跳过检查自动 skip，无需先删（重测才走 AGENTS 删除流程）。
+- 结果：12 run 全部 success，loongarch64-releases/dasel v3.4.1..v3.12.1 共
+  14 个 release 齐备（各带 manifest.json）。自托管 runner 单并发、队列串行
+  消费，全程无资源争抢；调度 cron 恰在队列尾部插队一次（检测最新 → 已存在
+  skip，无影响）。
+- 经验：批量触发后必须逐 run 核对 conclusion + 目标仓库 release 清单（本次
+  前置的 v3.4.1 首个 run 51212771399 曾瞬态失败、重触发即成功，失败日志
+  `gh run view --log` 拉取为空不可考）。
