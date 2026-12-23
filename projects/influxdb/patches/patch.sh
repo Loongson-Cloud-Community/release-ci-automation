@@ -10,6 +10,22 @@ MINOR_VER=$(echo "${CLEAN_VERSION}" | cut -d. -f2)
 PATCH_VER=$(echo "${CLEAN_VERSION}" | cut -d. -f3)
 VER_NUM=$(( 10#$MAJOR_VER * 1000000 + 10#$MINOR_VER * 1000 + 10#$PATCH_VER ))
 
+# 网络瞬断重试（2026-12-23 踩坑：proxy.golang.org TLS `bad record MAC` 瞬断，
+# go get 一次失败即中断 prepare）——3 次重试，同 mix-deps-get 惯例
+retry()
+{
+    local n=1
+    until "$@"; do
+        if [ "${n}" -ge 3 ]; then
+            echo "❌ command failed after ${n} attempts: $*" >&2
+            return 1
+        fi
+        echo "⚠️ attempt ${n} failed, retrying: $*" >&2
+        n=$((n+1))
+        sleep 5
+    done
+}
+
 patch()
 {
     echo "patching..."
@@ -73,12 +89,12 @@ EOM
             if [ "${MINOR_VER}" -lt 2 ]; then
                 echo "Not adapted yet, bolt (Archived) not supported loongarch"
             else
-                go get go.etcd.io/bbolt@v1.3.12
+                retry go get go.etcd.io/bbolt@v1.3.12
             fi
         elif [ "${VER_NUM}" -lt 1012000 ]; then
-            go get golang.org/x/sys@v0.28.0
+            retry go get golang.org/x/sys@v0.28.0
         fi
-        go mod tidy
+        retry go mod tidy
 
         if [ "${VER_NUM}" -le 2008000 ]; then
             mkdir -p "${SRC}/third_party"
@@ -108,7 +124,7 @@ EOM
                 go mod edit -replace github.com/influxdata/gosnowflake="${SRC}/third_party/gosnowflake"
             fi
         fi
-        go mod tidy
+        retry go mod tidy
         popd
     fi
 

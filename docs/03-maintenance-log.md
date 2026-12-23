@@ -419,3 +419,15 @@
 - 经验：批量触发后必须逐 run 核对 conclusion + 目标仓库 release 清单（本次
   前置的 v3.4.1 首个 run 51212771399 曾瞬态失败、重触发即成功，失败日志
   `gh run view --log` 拉取为空不可考）。
+
+## 2026-12-23 influxdb v2.10.3 首触发失败：Go 模块代理 TLS 瞬断
+
+- 现象：dispatch 触发 v2.10.3（2.x 线首个 CI 构建，产物 influxd 裸二进制），
+  prepare 阶段 patch.sh 的 `go get go.etcd.io/bbolt@v1.3.12` 拉
+  proxy.golang.org 报 `local error: tls: bad record MAC` 即中断（run
+  51218982671）。与 2026-12-17 influxdb 3.x cargo SSL 瞬断同类。
+- 处理：patch.sh v1/v2 分支的 go get / go mod tidy 全部包 retry（3 次、
+  间隔 5s，同 mix-deps-get 惯例）；若仍复发再考虑 GOPROXY 镜像回退。
+- 教训：该 self-hosted run 的失败定位要走
+  `gh api repos/{repo}/actions/jobs/{job_id}/logs`——`gh run view --log`
+  对这类 run 恒返回空（dasel 瞬断失败当时因此不可考）。

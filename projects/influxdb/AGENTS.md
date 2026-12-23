@@ -7,7 +7,8 @@ loongarch64-releases/influxdb 的流水线迁移。
 
 - 上游：https://github.com/influxdata/influxdb（tag：v 前缀，原样；
   旧历史含 v1.x/v3.x 双版本流，检测逻辑现等价 releases/latest）
-- 本地调整：patches/ 照搬
+- 本地调整：patches/ 照搬（v1/v2 的 go get / go mod tidy 加 3 次网络瞬断
+  重试，proxy.golang.org TLS 瞬断见 docs/03 2026-12-23）
 - 版本检测：github_releases（tag 原样）
 
 ## 特殊逻辑
